@@ -4,6 +4,8 @@ import android.os.Build
 import app.absentmotion.R
 import app.absentmotion.i18n.AppText
 import app.absentmotion.model.Scene
+import app.absentmotion.model.content
+import app.absentmotion.model.font
 import app.absentmotion.model.fontNames
 import android.content.Context
 import android.graphics.Typeface
