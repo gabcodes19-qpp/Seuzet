@@ -850,12 +850,12 @@ internal object McpTools {
                 state.selectedId = id
             }
             if (args.has("timeMs")) state.frame = state.scene.frameAt(args.getDouble("timeMs").toInt()).coerceIn(0, state.scene.lastFrame)
-            val before = state.scene
+            val before = state.scene.node
             when (args.optString("edge", "start")) {
                 "end" -> state.trimEnd()
                 else -> state.trimStart()
             }
-            require(state.scene !== before) { "nothing to trim at ${state.timeMs}ms" }
+            require(state.scene.node !== before) { "nothing to trim at ${state.timeMs}ms" }
             "trimmed ${args.optString("edge", "start")} to ${state.timeMs}ms"
         }
         "keyframe.clear" -> McpBridge.onMain { state ->

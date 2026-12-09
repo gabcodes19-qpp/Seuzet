@@ -18,8 +18,8 @@ jobs:
         run: python3 tools/community_index.py
       - name: Commit index
         run: |
-          git config user.name "fleurdeur"
-          git config user.email "319274093+fleurdeur@users.noreply.github.com"
+          git config user.name "Seuzet release bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add docs/community/data/index.json
           if git diff --cached --quiet; then
             echo "Index already current"

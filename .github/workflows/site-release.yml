@@ -22,7 +22,7 @@ jobs:
           python - <<'PY'
           import json, os, urllib.request
           req = urllib.request.Request(
-              "https://api.github.com/repos/fleurdeur/Schnitt/releases/latest",
+              "https://api.github.com/repos/gabcodes19-qpp/Seuzet/releases/latest",
               headers={"Authorization": "Bearer " + os.environ["GH_TOKEN"],
                        "Accept": "application/vnd.github+json"})
           import time
@@ -51,8 +51,8 @@ jobs:
           PY
       - name: Commit release data
         run: |
-          git config user.name "fleurdeur"
-          git config user.email "319274093+fleurdeur@users.noreply.github.com"
+          git config user.name "Seuzet release bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           if git diff --quiet -- docs/latest.json; then exit 0; fi
           git add docs/latest.json
           git commit -m "Refresh site release data"
