@@ -448,7 +448,7 @@ class FontLibrary(context: Context) {
         }
     }
     private fun checkFont(file: File) = checkNotNull(Typeface.Builder(file).build()) { "Not a font." }
-    suspend fun resolve(name: String, download: Boolean = false): File? = withContext(Dispatchers.IO) {
+    suspend fun resolve(name: String, download: Boolean = false, text: String? = null): File? = withContext(Dispatchers.IO) {
         localFile(name)?.let { return@withContext it }
         // A font bundled by Alight can be missing from the package. Guess its
         // Google family from the file name so it can still be fetched.
@@ -461,13 +461,13 @@ class FontLibrary(context: Context) {
             localFile(cachedName)?.let { return@withLock it }
             if (System.currentTimeMillis() - (failed[name] ?: 0L) < 60_000) return@withLock null
             runCatching {
-                val css = styleCss(googleFont) ?: localFile(name)?.let { return@withLock it }
-                    ?: googleFonts().firstOrNull { GoogleFonts.key(it.family) == GoogleFonts.key(googleFont.family) }?.nearest(googleFont.weight, googleFont.italic)?.takeIf { it != googleFont }?.let(::styleCss)
+                val css = styleCss(googleFont, text) ?: localFile(name)?.let { return@withLock it }
+                    ?: googleFonts().firstOrNull { GoogleFonts.key(it.family) == GoogleFonts.key(googleFont.family) }?.nearest(googleFont.weight, googleFont.italic)?.takeIf { it != googleFont }?.let { styleCss(it, text) }
                     ?: error(AppText.get(R.string.font_err_unavailable))
-                val fontUrl = latinFontUrl(css) ?: error(AppText.get(R.string.font_err_unavailable))
+                val sourceUrl = fontUrl(css) ?: error(AppText.get(R.string.font_err_unavailable))
                 val temporary = File.createTempFile("download-", ".font", cache)
                 try {
-                    request(fontUrl) { input -> temporary.outputStream().use { copyLimited(input, it) } }
+                    request(sourceUrl) { input -> temporary.outputStream().use { copyLimited(input, it) } }
                     // Google usually serves TTF for our desktop-like user
                     // agent, but some families/CDN edges answer with WOFF or
                     // WOFF2. Unwrap those instead of failing validation.
@@ -497,24 +497,40 @@ class FontLibrary(context: Context) {
         }
     }
     @Volatile private var mobileRefused = false
-    private fun styleCss(font: FontName): String? = runCatching {
-        request("https://fonts.googleapis.com/css2?family=${Uri.encode(font.family)}:ital,wght@${if (font.italic) 1 else 0},${font.weight}") { it.reader().readText() }
+    private fun styleCss(font: FontName, text: String? = null): String? = runCatching {
+        // Passing the text used by the project makes Google return one file
+        // with exactly the needed glyphs. Without it, CJK families can answer
+        // with dozens of unicode-range slices and picking any one breaks the
+        // rest of the text.
+        val wanted = text?.take(600)?.takeIf { it.isNotBlank() }?.let { "&text=${Uri.encode(it)}" }.orEmpty()
+        request("https://fonts.googleapis.com/css2?family=${Uri.encode(font.family)}:ital,wght@${if (font.italic) 1 else 0},${font.weight}$wanted") { it.reader().readText() }
     }.getOrElse { if (it is app.absentmotion.platform.MobileDataRefused) throw it else null }
 
+    private fun textsByFont(scene: Scene): Map<String, String> {
+        val texts = LinkedHashMap<String, StringBuilder>()
+        fun walk(current: Scene) {
+            for (layer in current.layers) {
+                if (layer.kind == "text") texts.getOrPut(layer.font) { StringBuilder() }.append(layer.content).append('\n')
+                layer.nested?.let(::walk)
+            }
+        }
+        walk(scene)
+        return texts.mapValues { (_, value) -> value.toString().take(600) }
+    }
+
     /**
-     * A css2 response contains one @font-face per unicode subset. Taking the
-     * first URL can download a Cyrillic/Devanagari-only slice that has no
-     * Latin glyphs. Prefer the Latin block (the one whose unicode-range covers
-     * U+0000-00FF), and fall back to the last text block.
+     * Prefer a full TrueType file. When css2 answers with unicode-range slices,
+     * use the block with the most ranges instead of a Latin-only slice, so CJK
+     * text still has glyphs. The normal path passes `text=` and receives one
+     * block containing exactly the project's characters.
      */
-    private fun latinFontUrl(css: String): String? {
+    private fun fontUrl(css: String): String? {
+        Regex("""url\((https://[^)]+\.ttf[^)]*)\)""").find(css)?.groupValues?.get(1)?.let { return it }
         val blocks = css.split("@font-face").drop(1)
-        val latin = blocks.firstOrNull { "U+0000-00FF" in it || "U+0000-00ff" in it }
-            ?: blocks.firstOrNull { Regex("""/\*\s*latin\s*\*/""", RegexOption.IGNORE_CASE).containsMatchIn(it) }
-            ?: blocks.lastOrNull()
-        val source = latin ?: css
-        return Regex("""url\((https://fonts\.gstatic\.com/[^)]+)\)""").find(source)?.groupValues?.get(1)
-            ?: Regex("""url\((https://[^)]+)\)""").find(source)?.groupValues?.get(1)
+        val block = blocks.firstOrNull { "unicode-range" !in it }
+            ?: blocks.maxByOrNull { it.substringAfter("unicode-range:", "").substringBefore(';').count { c -> c == ',' } }
+            ?: css
+        return Regex("""url\((https://[^)]+)\)""").find(block)?.groupValues?.get(1)
     }
 
     private fun tempHeader(file: File, header: ByteArray) {
@@ -538,6 +554,7 @@ class FontLibrary(context: Context) {
         onProgress: ((done: Int, total: Int) -> Unit)? = null,
     ): List<String> {
         val names = scene.fontNames()
+        val texts = textsByFont(scene)
         // Only fonts that can be matched to a Google family are worth a
         // network retry. Imported names with no match stay missing and are
         // reported straight away instead of making the user wait.
@@ -548,7 +565,7 @@ class FontLibrary(context: Context) {
         }
         var done = 0
         val failedNow = downloadable.filter {
-            val ok = resolve(it, download = true) != null
+            val ok = resolve(it, download = true, text = texts[it]) != null
             done++
             onProgress?.invoke(done, downloadable.size)
             !ok
@@ -557,7 +574,7 @@ class FontLibrary(context: Context) {
             failedNow.forEach { failed.remove(it) }
             done = 0
             downloadable.forEach {
-                resolve(it, download = true)
+                resolve(it, download = true, text = texts[it])
                 done++
                 onProgress?.invoke(done, downloadable.size)
             }
