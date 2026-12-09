@@ -151,7 +151,7 @@ Seuzet runs its editing AI on the phone. A project, its media and its keyframes 
 #### On-device editing agent
 
 - **Gemini agent** with a tool surface shared by the in-app chat and external MCP clients.
-- **36 editing tools** for projects, layers, keyframes, effects, media, splitting, trimming, duplication and export.
+- **66 editing tools** for projects, layers, groups, text, keyframes, effects, media, bookmarks, fonts, splitting, trimming, duplication and export.
 - **MCP server** with HTTPS, bearer tokens, OAuth protected-resource discovery, dynamic client registration, PKCE and refresh tokens.
 - **Starts with the app** when enabled, and binds to the open project automatically — no need to open the AI panel first.
 - **LAN or loopback** — point any MCP client at the endpoint shown in the editor's AI panel, or use simple mode for a copy-paste URL with the token included.

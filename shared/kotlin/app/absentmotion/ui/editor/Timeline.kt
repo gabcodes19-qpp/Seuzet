@@ -13,6 +13,7 @@ import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateDecay
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.splineBasedDecay
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateZoom
@@ -405,6 +406,7 @@ fun Timeline(state: EditorState, modifier: Modifier = Modifier) {
             }
             .drawBehind { drawTimeline(view, measurer, styles, eye, eyeOff, locks, outline, mediaPictures, proxies, proxied, appear.value) },
     ) {
+        TimelinePlayhead(view, measurer, styles, outline)
         HeaderPictures(view) { drawLifted(view, measurer, styles, eye, eyeOff, locks, outline, mediaPictures, appear.value) }
         RowSemantics(view)
         TimingStrip(view)
@@ -902,7 +904,10 @@ private class TimelineView(val state: EditorState, density: Density, private val
 
     fun timeScale(): TimeScale {
         val pxPerMs = dpPerSecond * scale / 1000f
-        val origin = if (deskLayout) headerWidth + (nowMs - viewStartMs) * pxPerMs else (size.width - PlayheadWidth.px) / 2f
+        // Desktop panning is anchored at viewStartMs, so never read the
+        // playhead here: playback then repaints only the playhead overlay.
+        if (deskLayout) return TimeScale(viewStartMs, headerWidth, pxPerMs)
+        val origin = (size.width - PlayheadWidth.px) / 2f
         return TimeScale(nowMs, origin, pxPerMs)
     }
 
@@ -940,9 +945,12 @@ private class TimelineView(val state: EditorState, density: Density, private val
         if (followFit && size.width > headerWidth) fit()
     }
 
+    private fun playheadX(): Float =
+        if (deskLayout) headerWidth + (nowMs - viewStartMs) * (dpPerSecond * scale / 1000f) else timeScale().originX
+
     fun pagePlayback() {
         if (size.width <= headerWidth) return
-        val x = timeScale().originX
+        val x = playheadX()
         if (x >= size.width || x < headerWidth) setViewStart(nowMs)
     }
 
@@ -956,7 +964,7 @@ private class TimelineView(val state: EditorState, density: Density, private val
 
     fun revealPlayhead() {
         if (size.width <= headerWidth || desktopDragging) return
-        val x = timeScale().originX
+        val x = playheadX()
         if (x > size.width || x < headerWidth) setViewStart(nowMs - visibleMs * 0.1f)
     }
 
@@ -1254,7 +1262,7 @@ private class TimelineView(val state: EditorState, density: Density, private val
     fun hitAt(at: Offset): Hit {
         if (at.y < rulerH) {
             if (deskLayout && at.x < headerWidth) return Hit.Corner
-            val origin = timeScale().originX
+            val origin = playheadX()
             if (deskLayout && origin < headerWidth) return Hit.Ruler
             val centre = (origin + PlayheadWidth.px / 2).let { if (deskLayout) maxOf(it, headerWidth + PillInset.px + PillWidth.px / 2) else it }
             return if (at.y >= ReadoutTop.px && abs(at.x - centre) <= ReadoutHalfWidth.px) Hit.Readout else Hit.Ruler
@@ -1522,7 +1530,7 @@ private class TimelineView(val state: EditorState, density: Density, private val
         }
     }
 
-    fun zoomBy(factor: Float, anchor: Float = timeScale().originX) {
+    fun zoomBy(factor: Float, anchor: Float = playheadX()) {
         if (deskLayout) {
             val at = anchor.coerceIn(headerWidth, max(size.width.toFloat(), headerWidth))
             val before = timeScale().time(at)
@@ -1536,7 +1544,8 @@ private class TimelineView(val state: EditorState, density: Density, private val
     private fun scrubBy(dx: Float, snap: Boolean = !deskLayout): Boolean {
         val time = timeScale()
         val maxMs = TimelineMath.frameTimeMs(state.scene.lastFrame + 1, fps)
-        val wanted = (if (snap) scrubRawMs ?: time.nowMs else time.nowMs) - dx / time.pxPerMs
+        val current = nowMs
+        val wanted = (if (snap) scrubRawMs ?: current else current) - dx / time.pxPerMs
         val to = wanted.coerceIn(0f, maxMs)
         if (snap) {
             scrubRawMs = to
@@ -2161,7 +2170,7 @@ private fun DrawScope.drawTimeline(view: TimelineView, measurer: TextMeasurer, s
     val stripe = TimelineMath.frameTimeMs(2 * step, fps) * time.pxPerMs
     fun paint(row: Int, layer: Layer) {
         val rowTime = view.timeFor(layer.id, time)
-        drawRow(layer, layer.id == state.selectedId, view.shownTop(row, layer.id), rowTime, stripe, measurer, styles, if (layer.hidden) eyeOff else eye, locks.of(layer), outline, state.scene, state.frame, pictures[layer.id], view.keyFrames(layer), appear, view.keyFrame.takeIf { layer.id == view.keyId }, view.limits[layer.id], view.headerWidth, layer.id == view.hoveredId, view.hoveredKey?.takeIf { it.first == layer.id }?.second, view.otherKeyFrames(layer), state.sourcePick?.let { layer.id in it.usable }, layer.usesMissing(state.missingMedia))
+        drawRow(layer, layer.id == state.selectedId, view.shownTop(row, layer.id), rowTime, stripe, measurer, styles, if (layer.hidden) eyeOff else eye, locks.of(layer), outline, state.scene, -1, pictures[layer.id], view.keyFrames(layer), appear, view.keyFrame.takeIf { layer.id == view.keyId }, view.limits[layer.id], view.headerWidth, layer.id == view.hoveredId, view.hoveredKey?.takeIf { it.first == layer.id }?.second, view.otherKeyFrames(layer), state.sourcePick?.let { layer.id in it.usable }, layer.usesMissing(state.missingMedia))
         layer.mediaFill?.takeIf { it.video }?.uri?.let { uri ->
             val done = proxies[uri]
             if (done != null) drawProxyProgress(rowTime.x(layer.startTime.toFloat()), rowTime.x(layer.endTime + 1f), view.shownTop(row, layer.id), done)
@@ -2197,13 +2206,52 @@ private fun DrawScope.drawTimeline(view: TimelineView, measurer: TextMeasurer, s
         }
     }
     val marks = state.scene.bookmarks
-    val onBookmark = marks.any { state.scene.frameAt(it) == state.frame }
     if (desktop) {
         clipRect(left = view.headerWidth) { for (ms in marks) drawBookmark(time.x(ms.toFloat()), outline) }
-        if (time.originX in view.headerWidth..size.width) drawPlayhead(time.originX, TimelineMath.timecode(state.playheadFrame, fps), measurer, styles, outline, onBookmark, view.headerWidth + PillInset.toPx())
     } else {
         for (ms in marks) drawBookmark(time.x(ms.toFloat()), outline)
-        drawPlayhead(time.originX, TimelineMath.timecode(state.playheadFrame, fps), measurer, styles, outline, onBookmark)
+    }
+}
+
+/**
+ * Draws the playhead and the key-at-playhead highlight in a separate layer.
+ * The timeline body no longer reads the frame counter, so playback only
+ * invalidates this small overlay instead of repainting every clip.
+ */
+@Composable
+private fun TimelinePlayhead(view: TimelineView, measurer: TextMeasurer, styles: TimelineStyles, outline: Path) {
+    Canvas(Modifier.fillMaxSize()) {
+        val state = view.state
+        val time = view.timeScale()
+        val frame = state.playheadFrame
+        val x = if (deskLayout) time.x(TimelineMath.frameTimeMs(frame, view.fps)) else time.originX
+        val onBookmark = state.scene.bookmarks.any { state.scene.frameAt(it) == state.frame }
+        if (deskLayout) {
+            clipRect(left = view.headerWidth) {
+                if (x in view.headerWidth..size.width) {
+                    drawPlayhead(x, TimelineMath.timecode(frame, view.fps), measurer, styles, outline, onBookmark, view.headerWidth + PillInset.toPx())
+                }
+            }
+        } else {
+            drawPlayhead(x, TimelineMath.timecode(frame, view.fps), measurer, styles, outline, onBookmark)
+        }
+        val selected = state.selectedId?.let { state.scene.layer(it) } ?: return@Canvas
+        val row = view.rowOf(selected.id) ?: return@Canvas
+        if (view.keyFrames(selected).none { it == state.frame }) return@Canvas
+        val left = time.x(selected.startTime.toFloat())
+        val right = time.x(selected.endTime + 1f)
+        val keyX = time.x(state.scene.frameStart(state.frame).toFloat())
+        val centre = view.shownTop(row, selected.id) + RowHeight.toPx() / 2
+        val half = Offset(KeyHere.width.toPx() / 2, KeyHere.height.toPx() / 2)
+        clipRect(left = max(left, 0f), right = min(right, size.width), top = view.rulerH) {
+            outline.rewind()
+            outline.moveTo(keyX, centre - half.y)
+            outline.lineTo(keyX + half.x, centre)
+            outline.lineTo(keyX, centre + half.y)
+            outline.lineTo(keyX - half.x, centre)
+            outline.close()
+            drawPath(outline, Am.Accent, style = Stroke(3.55.dp.toPx()))
+        }
     }
 }
 

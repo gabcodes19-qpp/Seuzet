@@ -60,6 +60,7 @@ import app.absentmotion.compat.withReimportTipShown
 import app.absentmotion.effects.readAddedEffectUri
 import app.absentmotion.editor.EditorState
 import app.absentmotion.editor.MultiSelect
+import app.absentmotion.editor.PreviewCache
 import app.absentmotion.engine.EngineThread
 import app.absentmotion.library.AppSettings
 import app.absentmotion.library.DiskThread
@@ -719,10 +720,29 @@ class MainActivity : ComponentActivity() {
     private fun installFonts(state: EditorState) {
         val library = engine.fonts ?: return
         lifecycleScope.launch(Dispatchers.IO) {
-            library.fetchMissing(state.project) {
+            val before = library.missing(state.project)
+            val remaining = library.fetchMissing(state.project) {
                 kotlinx.coroutines.delay(30_000)
                 while (editor === state && Updater.online(this@MainActivity) == false) kotlinx.coroutines.delay(5_000)
                 editor === state
+            }
+            if (before.isEmpty() || editor !== state) return@launch
+            if (remaining.size != before.size) {
+                withContext(Dispatchers.Main) {
+                    if (editor === state) {
+                        PreviewCache.forget()
+                        state.engine.setScene(state.project)
+                    }
+                }
+            }
+            withContext(Dispatchers.Main) {
+                if (editor !== state) return@withContext
+                val message = if (remaining.isEmpty()) {
+                    getString(R.string.fonts_installed_toast, before.size)
+                } else {
+                    getString(R.string.fonts_still_missing_toast, remaining.joinToString(", ").take(160))
+                }
+                Toast.makeText(this@MainActivity, message, Toast.LENGTH_LONG).show()
             }
         }
     }

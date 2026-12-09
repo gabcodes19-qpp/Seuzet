@@ -82,6 +82,9 @@ class EngineThread(private val background: Int, context: Context? = null, privat
     private var capturing = false
     @Volatile var lastStillMs = 0.0
         private set
+    /** Wall-clock time of the most recent live preview frame, for adaptive quality. */
+    @Volatile var lastPreviewMs = 0.0
+        private set
     @Volatile private var requestedView: PreviewView? = null
     @Volatile private var playing = false
     private val effectCatalog = MutableStateFlow(EffectCatalog(message = AppText.get(R.string.engine_loading_effects)))
@@ -754,6 +757,7 @@ class EngineThread(private val background: Int, context: Context? = null, privat
                 if (target != 0L && native.renderScene(target, v.timeMs.toDouble(), v.scale, v.dx, v.dy, background, v.selectedId, v.handles, v) != 0) {
                     Log.e("AMEngine", "preview rendering failed")
                 } else {
+                    lastPreviewMs = (System.nanoTime() - started) / 1e6
                     if (watchedFrames >= 0 && ++watchedFrames >= GOOD_FRAMES) {
                         watchedFrames = -1
                         gpuCheck?.survived()

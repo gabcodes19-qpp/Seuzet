@@ -6,24 +6,38 @@ import android.os.Handler
 import android.os.Looper
 import app.absentmotion.editor.EditorState
 import app.absentmotion.editor.Expressions
+import app.absentmotion.editor.MultiSelect
+import app.absentmotion.editor.PreviewCache
 import app.absentmotion.editor.addAudio
 import app.absentmotion.editor.addCamera
 import app.absentmotion.editor.addEffectToChosen
+import app.absentmotion.editor.addEmptyGroup
 import app.absentmotion.editor.addImage
 import app.absentmotion.editor.addLight
 import app.absentmotion.editor.addNull
 import app.absentmotion.editor.addText
 import app.absentmotion.editor.addVideo
 import app.absentmotion.editor.bakeExpression
+import app.absentmotion.editor.canPaste
 import app.absentmotion.editor.changeSettings
+import app.absentmotion.editor.copySelected
 import app.absentmotion.editor.deleteSelected
 import app.absentmotion.editor.duplicateSelected
+import app.absentmotion.editor.groupLayers
+import app.absentmotion.editor.isPlainGroup
+import app.absentmotion.editor.pasteLayer
+import app.absentmotion.editor.renameLayer
+import app.absentmotion.editor.setLock
+import app.absentmotion.editor.setParent
 import app.absentmotion.editor.split
+import app.absentmotion.editor.toggleHidden
 import app.absentmotion.editor.trimEnd
 import app.absentmotion.editor.trimStart
+import app.absentmotion.editor.ungroupSelected
 import app.absentmotion.editor.expressionText
 import app.absentmotion.editor.keepCopy
 import app.absentmotion.library.AppSettings
+import app.absentmotion.library.PreviewQuality
 import app.absentmotion.editor.chosenLayers
 import app.absentmotion.effects.EffectCatalog
 import app.absentmotion.effects.EffectDefinition
@@ -36,16 +50,24 @@ import app.absentmotion.model.MediaDeclaration
 import app.absentmotion.model.PropRef
 import app.absentmotion.model.Scene
 import app.absentmotion.model.XmlNode
+import app.absentmotion.model.duplicateEffect
 import app.absentmotion.model.effects
 import app.absentmotion.model.effectProperty
+import app.absentmotion.model.fontNames
+import app.absentmotion.model.moveEffect
 import app.absentmotion.model.removeEffect
 import app.absentmotion.model.formatFloats
 import app.absentmotion.model.keyframes
 import app.absentmotion.model.mediaUris
 import app.absentmotion.model.replaceMedia
+import app.absentmotion.model.withBlend
 import app.absentmotion.model.withContent
 import app.absentmotion.model.withEffect
+import app.absentmotion.model.withFont
 import app.absentmotion.model.withKeyframes
+import app.absentmotion.model.withTextAlign
+import app.absentmotion.model.withTextSize
+import app.absentmotion.model.withWrapWidth
 import androidx.compose.runtime.mutableStateListOf
 import app.absentmotion.editor.McpAsk
 import kotlinx.coroutines.Dispatchers
@@ -522,6 +544,36 @@ object McpServer {
         put(tool("keyframe.clear", "Remove every keyframe from one property while keeping its current value.", """{"id":{"type":"integer"},"property":{"type":"string"}}""", listOf("id", "property")))
         put(tool("export.open", "Open the export sheet for the current project at the playhead to render video, image, audio, GIF, sequence or XML.", "{}"))
         put(tool("app.info", "App name, version, package id, MCP endpoint, permission groups and tool count. Works without an open project.", "{}"))
+        put(tool("group.create", "Group layers into a new group. Pass ids, or omit them to use the multi-selection. Set empty true for an empty group. blend may be a blend mode for masking.", """{"ids":{"type":"array","items":{"type":"integer"}},"empty":{"type":"boolean"},"blend":{"type":"string"},"label":{"type":"string"}}"""))
+        put(tool("group.enter", "Enter a group to edit its contents. All layer tools then address layers inside the group.", """{"id":{"type":"integer"}}""", listOf("id")))
+        put(tool("group.exit", "Leave the current group. Set all true to return to the project root.", """{"all":{"type":"boolean"}}"""))
+        put(tool("group.ungroup", "Ungroup a layer (defaults to the selection), keeping its children in the project.", """{"id":{"type":"integer"}}"""))
+        put(tool("layer.rename", "Rename a layer's label.", """{"id":{"type":"integer"},"label":{"type":"string"}}""", listOf("id", "label")))
+        put(tool("layer.hidden", "Show or hide a layer. Omit hidden to toggle it.", """{"id":{"type":"integer"},"hidden":{"type":"boolean"}}""", listOf("id")))
+        put(tool("layer.lock", "Lock a layer fully (all), only its timing, or unlock it (none). Omit lock to toggle between locked and unlocked.", """{"id":{"type":"integer"},"lock":{"type":"string"}}""", listOf("id")))
+        put(tool("layer.parent", "Parent a layer to another layer, or pass parentId 0/null to unparent it. Parent transforms then drive the child.", """{"id":{"type":"integer"},"parentId":{"type":"integer"}}""", listOf("id")))
+        put(tool("layer.blend", "Set the layer blend mode, for example normal, multiply, screen, overlay, add or softlight.", """{"id":{"type":"integer"},"blending":{"type":"string"}}""", listOf("id", "blending")))
+        put(tool("layer.fill", "Set a layer fill: none, color, media or gradient. Pass an ARGB/RGB hex color such as #ff3366 or #ccff3366.", """{"id":{"type":"integer"},"fillType":{"type":"string"},"color":{"type":"string"}}""", listOf("id")))
+        put(tool("layer.attr", "Read, set or remove any raw XML attribute on a layer. Omit value to read, or pass null value to remove the attribute.", """{"id":{"type":"integer"},"name":{"type":"string"},"value":{"type":"string"}}""", listOf("id", "name")))
+        put(tool("layer.select_many", "Select several layers for multi-layer edits, or clear the multi-selection with an empty ids array.", """{"ids":{"type":"array","items":{"type":"integer"}}}""", listOf("ids")))
+        put(tool("layer.copy", "Copy the selected or given layers to Seuzet's clipboard.", """{"id":{"type":"integer"}}"""))
+        put(tool("layer.paste", "Paste copied layers at the playhead.", "{}"))
+        put(tool("layer.bounds", "World-space bounds [x1,y1,x2,y2] of a layer at a time, or at the playhead.", """{"id":{"type":"integer"},"timeMs":{"type":"number"}}""", listOf("id")))
+        put(tool("text.set", "Edit a text layer's content, font, size, alignment, wrap width or fill color. Only supplied fields change.", """{"id":{"type":"integer"},"content":{"type":"string"},"font":{"type":"string"},"size":{"type":"number"},"align":{"type":"string"},"wrapWidth":{"type":"integer"},"color":{"type":"string"}}""", listOf("id")))
+        put(tool("keyframe.set", "Update the value or easing of the keyframe nearest a time on one property.", """{"id":{"type":"integer"},"property":{"type":"string"},"timeMs":{"type":"number"},"value":{"type":"string"},"easing":{"type":"string"}}""", listOf("id", "property", "timeMs")))
+        put(tool("keyframe.move", "Move the keyframe nearest fromMs to toMs on one property.", """{"id":{"type":"integer"},"property":{"type":"string"},"fromMs":{"type":"number"},"toMs":{"type":"number"}}""", listOf("id", "property", "fromMs", "toMs")))
+        put(tool("keyframe.easing", "Set the easing of the keyframe nearest a time: linear, ease, ease-in, ease-out, bounce, elastic or a cubicBezier string.", """{"id":{"type":"integer"},"property":{"type":"string"},"timeMs":{"type":"number"},"easing":{"type":"string"}}""", listOf("id", "property", "timeMs", "easing")))
+        put(tool("bookmark.list", "List all timeline bookmarks in milliseconds with their frame numbers.", "{}"))
+        put(tool("bookmark.toggle", "Add or remove a bookmark at a time, or at the playhead.", """{"timeMs":{"type":"number"}}"""))
+        put(tool("bookmark.clear", "Remove every bookmark from the project.", "{}"))
+        put(tool("effect.move", "Move an effect to another position in the layer's effect stack.", """{"id":{"type":"integer"},"from":{"type":"integer"},"to":{"type":"integer"}}""", listOf("id", "from", "to")))
+        put(tool("effect.duplicate", "Duplicate an effect on a layer, keeping all its values and keyframes.", """{"id":{"type":"integer"},"index":{"type":"integer"}}""", listOf("id", "index")))
+        put(tool("scene.attr", "Read, set or remove a raw attribute on the scene root. Omit value to read; pass null to remove.", """{"name":{"type":"string"},"value":{"type":"string"}}""", listOf("name")))
+        put(tool("scene.fonts", "List fonts used by the project and whether each one is installed locally.", "{}"))
+        put(tool("fonts.install", "Download every missing font used by the project in the background and re-render when they are ready.", "{}"))
+        put(tool("project.save", "Save the project to disk immediately and flush pending saves.", "{}"))
+        put(tool("app.settings", "Read playback and preview settings: previewQuality, adaptivePreview, backgroundPreview, fullMotionBlur, useProxies, pixelMode, gridMode, cameraMode, soloMode.", "{}"))
+        put(tool("app.setting", "Change one playback or preview setting. Names are the same as app.settings.", """{"name":{"type":"string"},"value":{"type":"string"}}""", listOf("name", "value")))
     }
 
     private fun tool(name: String, description: String, properties: String, required: List<String> = emptyList()) =
@@ -545,7 +597,7 @@ internal object McpToolGroups {
         "media.replace" -> "media"
         "scene.info", "scene.xml", "layer.list", "layer.attrs", "property.list", "keyframe.list",
         "expression.get", "expression.eval", "media.list", "effect.list", "effect.list_on_layer",
-        "time.set", "preview.render", "app.info" -> "read"
+        "time.set", "preview.render", "app.info", "app.settings", "bookmark.list", "scene.fonts", "fonts.install", "layer.bounds" -> "read"
         else -> "edit"
     }
 
@@ -553,6 +605,8 @@ internal object McpToolGroups {
         "layer.delete" -> "Delete the selected layer"
         "keyframe.remove" -> "Remove a keyframe at ${args.opt("timeMs") ?: "?"}ms on layer ${args.opt("id") ?: "?"}"
         "effect.remove" -> "Remove effect ${args.opt("index") ?: "?"} from layer ${args.opt("id") ?: "?"}"
+        "group.ungroup" -> "Ungroup layer ${args.opt("id") ?: "the selection"}"
+        "bookmark.clear" -> "Remove every timeline bookmark"
         else -> args.toString().take(300)
     }
 }
@@ -643,19 +697,35 @@ internal object McpTools {
             val width = args.optInt("width", scene.width)
             val height = args.optInt("height", scene.height)
             val fps = args.optInt("fps", scene.fps)
-            if (width != scene.width || height != scene.height || fps != scene.fps) {
-                state.changeSettings(width.coerceIn(16, 16384), height.coerceIn(16, 16384), fps.coerceIn(1, 9999), scene.bgColor)
+            val bgColor = args.optString("bgColor").takeIf { it.isNotBlank() }?.let { colourOf(it) } ?: scene.bgColor
+            if (width != scene.width || height != scene.height || fps != scene.fps || bgColor != scene.bgColor) {
+                state.changeSettings(width.coerceIn(16, 16384), height.coerceIn(16, 16384), fps.coerceIn(1, 9999), bgColor)
             }
+            var attrs = 0
             if (args.has("title")) {
                 val title = args.getString("title").take(120)
                 state.edit("mcp-title") { it.withTitle(title) }
+                attrs++
             }
-            "changed project"
+            val depthOrder = args.optBoolean("depthOrder", scene.depthOrder)
+            val precompose = args.optString("precompose", scene.precompose)
+            val retime = args.optString("retime", scene.retime)
+            if (depthOrder != scene.depthOrder || precompose != scene.precompose || retime != scene.retime) {
+                state.edit("mcp-scene-attrs") { current ->
+                    Scene(current.node
+                        .with("depthOrder", if (depthOrder) "true" else null)
+                        .with("precompose", precompose.takeUnless { it == "dynamicResolution" })
+                        .with("retime", retime.takeUnless { it == "off" }))
+                }
+                attrs++
+            }
+            "changed project" + if (attrs > 0 || bgColor != scene.bgColor) "" else " (nothing to change)"
         }
         "layer.list" -> McpBridge.onMain { state ->
             JSONArray().apply {
                 for (l in state.scene.layers) put(JSONObject().put("id", l.id).put("label", l.label).put("kind", l.kind)
                     .put("start", l.startTime).put("end", l.endTime).put("selected", l.id == state.selectedId)
+                    .put("chosen", l.id in MultiSelect.ids)
                     .put("parent", l.node["parent"]?.toLongOrNull() ?: JSONObject.NULL).put("hidden", l.hidden)
                     .put("effects", l.effects.size))
             }.toString(2)
@@ -813,6 +883,306 @@ internal object McpTools {
             state.edit("mcp-effect-remove") { s -> s.update(layer.id) { it.removeEffect(index) } }
             "removed effect $index"
         }
+        "group.create" -> McpBridge.onMain { state ->
+            val label = args.optString("label", "")
+            if (args.optBoolean("empty", false)) state.addEmptyGroup()
+            else {
+                val ids = if (args.has("ids")) {
+                    val a = args.getJSONArray("ids")
+                    (0 until a.length()).map { a.getLong(it) }.toSet()
+                } else state.chosenLayers.map { it.id }.toSet()
+                require(ids.isNotEmpty()) { "pass ids or select layers first" }
+                state.groupLayers(ids, args.optString("blend").takeIf { it.isNotBlank() })
+            }
+            val id = state.selectedId ?: error("could not create the group")
+            require(state.scene.layer(id)?.kind == "embedScene") { "those layers could not be grouped" }
+            if (label.isNotBlank()) state.renameLayer(id, label.take(120))
+            "created group $id"
+        }
+        "group.enter" -> McpBridge.onMain { state ->
+            val id = args.getLong("id")
+            val layer = state.scene.layer(id) ?: error("no layer $id")
+            require(layer.isPlainGroup) { "layer $id is not a group" }
+            state.selectedId = id
+            state.enterGroup(id)
+            require(state.groupPath.lastOrNull() == id) { "could not enter group $id (it may be locked)" }
+            JSONObject().put("groupPath", JSONArray(state.groupPath)).put("timeMs", state.timeMs).put("durationMs", state.scene.totalTime).toString(2)
+        }
+        "group.exit" -> McpBridge.onMain { state ->
+            if (args.optBoolean("all", false)) state.leaveGroups() else state.exitGroup()
+            JSONObject().put("groupPath", JSONArray(state.groupPath)).put("timeMs", state.timeMs).toString(2)
+        }
+        "group.ungroup" -> McpBridge.onMain { state ->
+            args.optLong("id", -1L).takeIf { it > 0L }?.let { id ->
+                require(state.scene.layer(id) != null) { "no layer $id" }
+                state.selectedId = id
+            }
+            require(state.ungroupSelected()) { "select a group to ungroup" }
+            "ungrouped"
+        }
+        "layer.rename" -> McpBridge.onMain { state ->
+            val id = args.getLong("id")
+            require(state.scene.layer(id) != null) { "no layer $id" }
+            state.renameLayer(id, args.getString("label").take(120))
+            "renamed $id"
+        }
+        "layer.hidden" -> McpBridge.onMain { state ->
+            val id = args.getLong("id")
+            val layer = state.scene.layer(id) ?: error("no layer $id")
+            val hidden = if (args.has("hidden")) args.getBoolean("hidden") else !layer.hidden
+            if (args.has("hidden")) state.edit("mcp-hidden") { s -> s.update(id) { it.withHidden(hidden) } }
+            else state.toggleHidden(id)
+            "layer $id is now ${if (hidden) "hidden" else "visible"}"
+        }
+        "layer.lock" -> McpBridge.onMain { state ->
+            val id = args.getLong("id")
+            val layer = state.scene.layer(id) ?: error("no layer $id")
+            val lock = if (args.has("lock")) args.getString("lock").takeUnless { it.equals("none", true) || it.isBlank() }
+                else if (layer.locked || layer.timingLocked) null else "all"
+            state.setLock(id, lock?.let { if (it == "timing") "timing" else "all" })
+            "lock " + (lock ?: "off")
+        }
+        "layer.parent" -> McpBridge.onMain { state ->
+            val id = args.getLong("id")
+            require(state.scene.layer(id) != null) { "no layer $id" }
+            val parent = args.optLong("parentId", 0L).takeIf { it > 0L }
+            state.selectedId = id
+            state.setParent(parent)
+            "parented $id to ${parent ?: "root"}"
+        }
+        "layer.blend" -> McpBridge.onMain { state ->
+            val id = args.getLong("id")
+            require(state.scene.layer(id) != null) { "no layer $id" }
+            state.edit("mcp-blend") { s -> s.update(id) { it.withBlend(args.getString("blending")) } }
+            "set blending"
+        }
+        "layer.fill" -> McpBridge.onMain { state ->
+            val id = args.getLong("id")
+            require(state.scene.layer(id) != null) { "no layer $id" }
+            val type = args.optString("fillType", "color")
+            val color = args.optString("color").takeIf { it.isNotBlank() }?.let(::colourOf)
+            state.edit("mcp-fill") { s -> s.update(id) { it.withFill(type, color) } }
+            "fill $type" + (color?.let { " #" + "%08x".format(it) } ?: "")
+        }
+        "layer.attr" -> McpBridge.onMain { state ->
+            val id = args.getLong("id")
+            val layer = state.scene.layer(id) ?: error("no layer $id")
+            val name = args.getString("name")
+            if (!args.has("value")) layer.node[name] ?: ""
+            else {
+                val value = if (args.isNull("value")) null else args.getString("value")
+                state.edit("mcp-attr-raw") { s -> s.update(id) { it.copy(node = it.node.with(name, value)) } }
+                if (value == null) "removed $name" else "set $name"
+            }
+        }
+        "layer.select_many" -> McpBridge.onMain { state ->
+            val a = args.getJSONArray("ids")
+            val ids = (0 until a.length()).map { a.getLong(it) }.filter { state.scene.layer(it) != null }.toSet()
+            MultiSelect.ids = ids
+            MultiSelect.active = ids.isNotEmpty()
+            if (ids.isNotEmpty()) state.selectedId = ids.first()
+            "selected ${ids.size} layer(s)"
+        }
+        "layer.copy" -> McpBridge.onMain { state ->
+            args.optLong("id", -1L).takeIf { it > 0L }?.let { id ->
+                require(state.scene.layer(id) != null) { "no layer $id" }
+                MultiSelect.clear()
+                state.selectedId = id
+            }
+            state.copySelected()
+            "copied"
+        }
+        "layer.paste" -> McpBridge.onMain { state ->
+            require(state.canPaste) { "copy a layer first" }
+            state.pasteLayer()
+            "pasted at ${state.timeMs}ms"
+        }
+        "layer.bounds" -> McpBridge.onMain { state ->
+            val id = args.getLong("id")
+            require(state.scene.layer(id) != null) { "no layer $id" }
+            val ms = args.optDouble("timeMs", state.timeMs.toDouble()).toInt()
+            val bounds = runBlocking { state.engine.layerBounds(id, ms) } ?: error("no bounds at ${ms}ms")
+            JSONArray(bounds.toList()).toString()
+        }
+        "text.set" -> McpBridge.onMain { state ->
+            val id = args.getLong("id")
+            val layer = state.scene.layer(id) ?: error("no layer $id")
+            require(layer.kind == "text") { "layer $id is not text" }
+            val color = args.optString("color").takeIf { it.isNotBlank() }?.let(::colourOf)
+            state.edit("mcp-text") { s ->
+                s.update(id) { current ->
+                    var next = current
+                    if (args.has("content")) next = next.withContent(args.getString("content"))
+                    if (args.has("font")) next = next.withFont(args.getString("font"))
+                    if (args.has("size")) next = next.withTextSize(args.getDouble("size").toFloat())
+                    if (args.has("align")) next = next.withTextAlign(args.getString("align"))
+                    if (args.has("wrapWidth")) next = next.withWrapWidth(args.getInt("wrapWidth"))
+                    if (color != null) next = next.withFill(next.fillType.takeUnless { it == "none" } ?: "color", color)
+                    next
+                }
+            }
+            val font = args.optString("font").takeIf { it.isNotBlank() }
+            if (font != null) {
+                state.engine.setScene(state.project)
+                // Download the font off the main thread, then ask the engine
+                // to render again so the new face shows up right away.
+                val engine = state.engine
+                Thread {
+                    runCatching { runBlocking(Dispatchers.IO) { engine.fonts?.resolve(font, download = true) } }
+                    runCatching { McpBridge.onMain { s -> s.engine.setScene(s.project) } }
+                }.apply { isDaemon = true }.start()
+            }
+            "updated text"
+        }
+        "keyframe.set" -> McpBridge.onMain { state ->
+            val layer = state.scene.layer(args.getLong("id")) ?: error("no layer")
+            val property = args.getString("property")
+            val ref = refOf(layer, property)
+            val element = layer.element(ref) ?: error("no property $property")
+            val span = (layer.endTime - layer.startTime).coerceAtLeast(1)
+            val t = ((args.getDouble("timeMs") - layer.startTime) / span).toFloat()
+            val nearest = element.keyframes.indices.minByOrNull { kotlin.math.abs(element.keyframes[it].t - t) } ?: error("no keyframes")
+            val keys = element.keyframes.toMutableList()
+            val old = keys[nearest]
+            keys[nearest] = old.copy(
+                v = if (args.has("value")) args.getString("value") else old.v,
+                e = if (args.has("easing")) args.getString("easing") else old.e,
+            )
+            state.edit("mcp-key-set") { s -> s.update(layer.id) { it.withElement(ref, element.withKeyframes(keys)) } }
+            "updated keyframe at ${old.t}"
+        }
+        "keyframe.move" -> McpBridge.onMain { state ->
+            val layer = state.scene.layer(args.getLong("id")) ?: error("no layer")
+            val property = args.getString("property")
+            val ref = refOf(layer, property)
+            val element = layer.element(ref) ?: error("no property $property")
+            val span = (layer.endTime - layer.startTime).coerceAtLeast(1)
+            fun timeOf(ms: Double) = ((ms - layer.startTime) / span).toFloat().coerceIn(0f, 1f)
+            val from = timeOf(args.getDouble("fromMs"))
+            val to = timeOf(args.getDouble("toMs"))
+            val keys = element.keyframes.toMutableList()
+            val nearest = keys.indices.minByOrNull { kotlin.math.abs(keys[it].t - from) } ?: error("no keyframes")
+            keys[nearest] = keys[nearest].copy(t = to)
+            state.edit("mcp-key-move") { s -> s.update(layer.id) { it.withElement(ref, element.withKeyframes(keys.sortedBy { k -> k.t })) } }
+            "moved keyframe to $to"
+        }
+        "keyframe.easing" -> McpBridge.onMain { state ->
+            val layer = state.scene.layer(args.getLong("id")) ?: error("no layer")
+            val property = args.getString("property")
+            val ref = refOf(layer, property)
+            val element = layer.element(ref) ?: error("no property $property")
+            val span = (layer.endTime - layer.startTime).coerceAtLeast(1)
+            val t = ((args.getDouble("timeMs") - layer.startTime) / span).toFloat()
+            val keys = element.keyframes.toMutableList()
+            val nearest = keys.indices.minByOrNull { kotlin.math.abs(keys[it].t - t) } ?: error("no keyframes")
+            keys[nearest] = keys[nearest].copy(e = args.getString("easing"))
+            state.edit("mcp-key-easing") { s -> s.update(layer.id) { it.withElement(ref, element.withKeyframes(keys)) } }
+            "set easing at ${keys[nearest].t}"
+        }
+        "bookmark.list" -> McpBridge.onMain { state ->
+            val scene = state.scene
+            JSONArray().apply {
+                for (ms in scene.bookmarks) put(JSONObject().put("timeMs", ms).put("frame", scene.frameAt(ms)))
+            }.toString(2)
+        }
+        "bookmark.toggle" -> McpBridge.onMain { state ->
+            val frame = state.scene.frameAt(args.optDouble("timeMs", state.timeMs.toDouble()).toInt())
+            state.edit("mcp-bookmark") { it.withBookmarkToggled(frame) }
+            "bookmarks: ${state.scene.bookmarks.size}"
+        }
+        "bookmark.clear" -> McpBridge.onMain { state ->
+            state.edit("mcp-bookmark-clear") { it.withoutBookmarks() }
+            "bookmarks cleared"
+        }
+        "effect.move" -> McpBridge.onMain { state ->
+            val layer = state.scene.layer(args.getLong("id")) ?: error("no layer")
+            val from = args.getInt("from")
+            val to = args.getInt("to")
+            require(from in layer.effects.indices && to in layer.effects.indices) { "effect index out of range" }
+            state.edit("mcp-effect-move") { s -> s.update(layer.id) { it.moveEffect(from, to) } }
+            "moved effect $from to $to"
+        }
+        "effect.duplicate" -> McpBridge.onMain { state ->
+            val layer = state.scene.layer(args.getLong("id")) ?: error("no layer")
+            val index = args.getInt("index")
+            require(index in layer.effects.indices) { "no effect $index" }
+            state.edit("mcp-effect-copy") { s -> s.update(layer.id) { it.duplicateEffect(index) } }
+            "duplicated effect $index"
+        }
+        "scene.attr" -> McpBridge.onMain { state ->
+            val name = args.getString("name")
+            if (!args.has("value")) state.scene.node[name] ?: ""
+            else {
+                val value = if (args.isNull("value")) null else args.getString("value")
+                state.edit("mcp-scene-attr") { Scene(it.node.with(name, value)) }
+                if (value == null) "removed $name" else "set $name"
+            }
+        }
+        "scene.fonts" -> McpBridge.onMain { state ->
+            JSONArray().apply {
+                for (name in state.project.fontNames()) put(JSONObject().put("name", name)
+                    .put("installed", state.engine.fonts?.localFile(name) != null))
+            }.toString(2)
+        }
+        "fonts.install" -> McpBridge.onMain { state ->
+            val library = state.engine.fonts ?: error("font library unavailable")
+            val missing = runBlocking(Dispatchers.IO) { library.missing(state.project) }
+            if (missing.isEmpty()) "all fonts are installed"
+            else {
+                val engine = state.engine
+                Thread {
+                    runCatching { runBlocking(Dispatchers.IO) { library.fetchMissing(state.project) } }
+                    runCatching {
+                        McpBridge.onMain { s ->
+                            PreviewCache.forget()
+                            s.engine.setScene(s.project)
+                        }
+                    }
+                }.apply { isDaemon = true }.start()
+                "downloading ${missing.size} font(s): ${missing.joinToString(", ").take(160)}"
+            }
+        }
+        "project.save" -> McpBridge.onMain { state ->
+            state.saver.commit(state.project)
+            state.saver.flush()
+            "saved"
+        }
+        "app.settings" -> McpBridge.onMain { state ->
+            JSONObject().put("previewQuality", state.settings.previewQuality.name)
+                .put("adaptivePreview", state.settings.adaptivePreview)
+                .put("backgroundPreview", state.settings.backgroundPreview)
+                .put("fullMotionBlur", state.settings.fullMotionBlur)
+                .put("useProxies", state.settings.useProxies)
+                .put("transitionInPreview", state.settings.transitionInPreview)
+                .put("scrubSnap", state.settings.scrubSnap)
+                .put("lighterPreview", state.settings.lighterPreview)
+                .put("pixelMode", state.pixelMode).put("gridMode", state.gridMode)
+                .put("cameraMode", state.cameraMode).put("soloMode", state.soloMode)
+                .put("playing", state.playing).put("timeMs", state.timeMs).toString(2)
+        }
+        "app.setting" -> McpBridge.onMain { state ->
+            val name = args.getString("name")
+            val raw = args.optString("value")
+            fun flag() = truthy(raw)
+            when (name.lowercase()) {
+                "previewquality" -> state.settings.previewQuality = PreviewQuality.entries.firstOrNull { it.name.equals(raw, true) }
+                    ?: error("use ${PreviewQuality.entries.joinToString(", ") { it.name }}")
+                "adaptivepreview" -> state.settings.adaptivePreview = flag()
+                "backgroundpreview" -> state.settings.backgroundPreview = flag()
+                "fullmotionblur" -> state.settings.fullMotionBlur = flag()
+                "useproxies" -> state.settings.useProxies = flag()
+                "transitioninpreview" -> state.settings.transitionInPreview = flag()
+                "scrubsnap" -> state.settings.scrubSnap = flag()
+                "lighterpreview" -> state.settings.lighterPreview = flag()
+                "pixelmode" -> state.pixelMode = flag()
+                "gridmode" -> state.gridMode = flag()
+                "cameramode" -> state.cameraMode = flag()
+                "solomode" -> state.soloMode = raw.toIntOrNull() ?: error("soloMode is 0, 1 or 2")
+                "playing" -> state.playing = flag()
+                else -> error("unknown setting $name")
+            }
+            "set $name"
+        }
         "time.set" -> McpBridge.onMain { state ->
             val ms = args.getDouble("timeMs").toInt()
             state.frame = state.scene.frameAt(ms).coerceIn(0, state.scene.lastFrame)
@@ -888,6 +1258,34 @@ internal object McpTools {
 
     private fun floats(text: String): FloatArray =
         text.split(',', ' ', '\t').mapNotNull { it.trim().toFloatOrNull() }.toFloatArray().takeIf { it.isNotEmpty() } ?: floatArrayOf(0f)
+
+    private val NamedColours = mapOf(
+        "transparent" to 0x00000000, "black" to 0xFF000000.toInt(), "white" to 0xFFFFFFFF.toInt(),
+        "red" to 0xFFFF0000.toInt(), "green" to 0xFF00FF00.toInt(), "blue" to 0xFF0000FF.toInt(),
+        "yellow" to 0xFFFFFF00.toInt(), "cyan" to 0xFF00FFFF.toInt(), "magenta" to 0xFFFF00FF.toInt(),
+        "orange" to 0xFFFF9800.toInt(), "purple" to 0xFF9C27B0.toInt(), "pink" to 0xFFFF69B4.toInt(),
+        "gray" to 0xFF808080.toInt(), "grey" to 0xFF808080.toInt(),
+    )
+
+    /** Accepts #RRGGBB, #AARRGGBB, 0xRRGGBB or a few common colour names. */
+    private fun colourOf(text: String): Int {
+        val trimmed = text.trim()
+        NamedColours[trimmed.lowercase()]?.let { return it }
+        val hex = trimmed.removePrefix("#").removePrefix("0x").removePrefix("0X")
+        if (hex.length == 3) {
+            val full = hex.map { "$it$it" }.joinToString("")
+            return (0xFF000000L or (full.toLongOrNull(16) ?: error("bad colour '$text'"))).toInt()
+        }
+        val value = hex.toLongOrNull(16) ?: error("bad colour '$text'")
+        return when (hex.length) {
+            6 -> (0xFF000000L or value).toInt()
+            8 -> value.toInt()
+            else -> error("use #RRGGBB or #AARRGGBB, got '$text'")
+        }
+    }
+
+    private fun truthy(text: String): Boolean =
+        text.trim().lowercase() in setOf("1", "true", "on", "yes", "enable", "enabled")
 
     private fun mediaAdd(state: EditorState, args: JSONObject, context: Context?, requested: String): String {
         val app = context ?: McpBridge.context() ?: error("No editor context available")

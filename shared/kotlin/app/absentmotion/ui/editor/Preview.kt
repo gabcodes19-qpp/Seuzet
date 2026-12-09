@@ -80,6 +80,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.sp
 import app.absentmotion.editor.EditorPanel
 import app.absentmotion.editor.EditorState
+import app.absentmotion.editor.previewComplexityDivisor
 import app.absentmotion.editor.cameraDragged
 import app.absentmotion.editor.clearSelection
 import app.absentmotion.editor.switchLayer
@@ -117,6 +118,7 @@ import app.absentmotion.ui.theme.Am
 import app.absentmotion.ui.theme.presence
 import app.absentmotion.ui.theme.Presence
 import kotlin.math.abs
+import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
@@ -152,7 +154,43 @@ fun Preview(state: EditorState, modifier: Modifier = Modifier, reserveEnd: Dp = 
     val viewPan = if (fixedView) Offset.Zero else state.canvasPan
     val (scale, dx, dy) = previewFrame(size.width.toFloat(), size.height.toFloat(), with(LocalDensity.current) { reserveEnd.toPx() }, scene.width.toFloat(), scene.height.toFloat(), viewZoom, viewPan)
     var gesture by remember { mutableIntStateOf(IDLE) }
-    val divisor = if (state.settings.quickerWhileMoving && (state.playing || gesture != IDLE)) PreviewQuality.Quarter.divisor else state.settings.previewQuality.divisor
+    val moving = state.playing || gesture != IDLE
+    val complexity = remember(scene) { previewComplexityDivisor(scene) }
+    // Measured render time only ever lowers playback quality, never raises it
+    // above the static choice, and it resets when playback stops.
+    var adaptiveBoost by remember(scene, state.playing) { mutableIntStateOf(0) }
+    LaunchedEffect(state.playing, state.settings.adaptivePreview, scene) {
+        if (!state.playing || !state.settings.adaptivePreview) {
+            adaptiveBoost = 0
+            return@LaunchedEffect
+        }
+        val budget = 1000.0 / scene.fps.coerceAtLeast(1)
+        var slow = 0
+        var fast = 0
+        while (true) {
+            delay(500)
+            val ms = state.engine.lastPreviewMs
+            if (ms <= 0.0) continue
+            when {
+                ms > budget * 1.5 -> { slow++; fast = 0 }
+                ms < budget * 0.45 -> { fast++; slow = 0 }
+                else -> { slow = 0; fast = 0 }
+            }
+            if (slow >= 3) {
+                adaptiveBoost = (adaptiveBoost + 2).coerceAtMost(12)
+                slow = 0
+            } else if (fast >= 8 && adaptiveBoost > 0) {
+                adaptiveBoost = (adaptiveBoost - 2).coerceAtLeast(0)
+                fast = 0
+            }
+        }
+    }
+    val divisor = run {
+        var chosen = state.settings.previewQuality.divisor
+        if (state.settings.quickerWhileMoving && moving) chosen = max(chosen, PreviewQuality.Quarter.divisor)
+        if (state.settings.adaptivePreview && moving) chosen = max(chosen, complexity.coerceAtMost(8))
+        max(chosen, adaptiveBoost).coerceIn(1, 16)
+    }
     val quality = 1f / divisor
     val selection = if (MultiSelect.ids.isNotEmpty()) MultiSelect.ids.toList() else listOfNotNull(state.selectedId)
     val refPx = if (LocalWide.current) LocalDensity.current.density * PhoneWidth.value / 1080f else 0f
