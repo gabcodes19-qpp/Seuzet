@@ -500,12 +500,13 @@ class FontLibrary(context: Context) {
     }
     @Volatile private var mobileRefused = false
     private fun styleCss(font: FontName, text: String? = null): String? = runCatching {
-        // Passing the text used by the project makes Google return one file
-        // with exactly the needed glyphs. Without it, CJK families can answer
-        // with dozens of unicode-range slices and picking any one breaks the
-        // rest of the text.
-        val wanted = text?.take(600)?.takeIf { it.isNotBlank() }?.let { "&text=${Uri.encode(it)}" }.orEmpty()
-        request("https://fonts.googleapis.com/css2?family=${Uri.encode(font.family)}:ital,wght@${if (font.italic) 1 else 0},${font.weight}$wanted") { it.reader().readText() }
+        fun css(query: String) = request("https://fonts.googleapis.com/css2?family=${Uri.encode(font.family)}:ital,wght@${if (font.italic) 1 else 0},${font.weight}$query") { it.reader().readText() }
+        val full = css("")
+        // The app's user agent normally gets one full TTF. If a CDN ignores it
+        // and returns unicode-range slices, ask again for just the characters
+        // this project actually uses, so CJK text is not left as fallback.
+        if (full.split("@font-face").size <= 2 || text.isNullOrBlank()) full
+        else runCatching { css("&text=${Uri.encode(text.take(600))}") }.getOrDefault(full)
     }.getOrElse { if (it is app.absentmotion.platform.MobileDataRefused) throw it else null }
 
     private fun textsByFont(scene: Scene): Map<String, String> {
