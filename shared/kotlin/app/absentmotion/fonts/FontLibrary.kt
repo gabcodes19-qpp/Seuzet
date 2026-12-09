@@ -510,15 +510,20 @@ class FontLibrary(context: Context) {
     }.getOrElse { if (it is app.absentmotion.platform.MobileDataRefused) throw it else null }
 
     private fun textsByFont(scene: Scene): Map<String, String> {
-        val texts = LinkedHashMap<String, StringBuilder>()
+        val texts = LinkedHashMap<String, LinkedHashSet<Char>>()
         fun walk(current: Scene) {
             for (layer in current.layers) {
-                if (layer.kind == "text") texts.getOrPut(layer.font) { StringBuilder() }.append(layer.content).append('\n')
+                if (layer.kind == "text") {
+                    val chars = texts.getOrPut(layer.font) { LinkedHashSet() }
+                    layer.content.forEach { chars += it }
+                }
                 layer.nested?.let(::walk)
             }
         }
         walk(scene)
-        return texts.mapValues { (_, value) -> value.toString().take(600) }
+        // Unique characters keep the URL short without losing glyphs that
+        // repeat hundreds of times in the actual text.
+        return texts.mapValues { (_, value) -> value.joinToString("").take(600) }
     }
 
     /**
