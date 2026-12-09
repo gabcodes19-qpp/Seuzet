@@ -1,13 +1,13 @@
 {
-  "tag": "v5.28.0",
-  "name": "v5.28.0",
-  "published": "2026-12-09T05:30:53Z",
-  "notes": "**Seuzet 5.28.0 — first public build.**\n\n- Full Android video editor, based on [Schnitt](https://github.com/fleurdeur/Schnitt) 5.28.0 (GNU GPL v3).\n- New identity: **Seuzet**, package `official.seuzet.video`.\n- **MCP server with 36 tools** — projects, layers, keyframes, effects, media, split/trim/duplicate, preview rendering and export. HTTPS with bearer tokens, LAN or loopback, and it now starts with the app and attaches to the open project automatically.\n- **Built-in GitHub updater** — checks this repository for releases, downloads, verifies the signing certificate and SHA-256, then installs.\n- **ARM64 APK built by GitHub Actions**; `SHA256SUMS.txt` is attached.\n\nInstall `app-arm64-v8a.apk` on a 64-bit Android 13+ phone. Credit for the original editor and engine goes to wall (@fleurdeur).\n",
+  "tag": "v5.29.0",
+  "name": "v5.29.0",
+  "published": "2026-12-09T06:42:54Z",
+  "notes": "**Seuzet 5.29.0 — smoother editing, full MCP, automatic fonts.**\n\n- **Playback stays smooth with big projects** — the playhead now draws in its own layer, so frames no longer repaint every clip. Preview quality adapts to measured render time and scene complexity while playing.\n- **66 MCP tools** — groups (create/enter/exit/ungroup), layer rename/hide/lock/parent/blend/fill/attributes/multi-select/copy/paste/bounds, text editing, keyframe value/move/easing, bookmarks, effect reorder/duplicate, raw scene attributes, font reports and installation, project save and playback settings.\n- **Missing fonts install themselves** — opening or importing a project downloads missing fonts, re-renders when ready, and reports anything still unavailable. MCP font changes download off the UI thread.\n- **Fixes** — desktop zoom/readout stay anchored to the playhead, and sub-frame scrub position is preserved after the timeline draw split.\n\nInstall `app-arm64-v8a.apk` (Android 13+, 64-bit ARM). `SHA256SUMS.txt` is attached. Credit for the original editor and engine goes to wall (@fleurdeur).\n",
   "assets": [
     {
       "name": "app-arm64-v8a.apk",
-      "size": 152445364,
-      "url": "https://github.com/gabcodes19-qpp/Seuzet/releases/download/v5.28.0/app-arm64-v8a.apk"
+      "size": 152465852,
+      "url": "https://github.com/gabcodes19-qpp/Seuzet/releases/download/v5.29.0/app-arm64-v8a.apk"
     }
   ]
 }
