@@ -143,11 +143,11 @@ object AiAgent {
                 provider = state.settings.agentProvider,
                 baseUrl = state.settings.agentBaseUrl,
                 onUpdate = { live, thought ->
-                    if (thought) AgentActivity.setThinking(live) else if (live.isNotBlank()) AgentActivity.setAction("Writing…", live)
+                    if (thought) AgentActivity.showThinking(live) else if (live.isNotBlank()) AgentActivity.setAction("Writing…", live)
                 },
             )
             AgentActivity.addUsage(reply.usage)
-            if (reply.thoughts.isNotBlank()) AgentActivity.setThinking(reply.thoughts)
+            if (reply.thoughts.isNotBlank()) AgentActivity.showThinking(reply.thoughts)
             if (reply.text.isNotBlank()) {
                 val answer = reply.text
                 ui { messages += AgentMessage("assistant", answer) }

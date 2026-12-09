@@ -583,6 +583,12 @@ private fun AgentActivityCard(state: EditorState) {
                     fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
                 )
             }
+            val who = listOf(activity.provider, activity.model).filter { it.isNotBlank() }.joinToString(" · ")
+            if (who.isNotBlank()) Text(
+                who.take(80), Modifier.padding(top = 2.dp), color = Am.Caption, fontSize = 8.sp,
+                fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            )
             Text(
                 activity.action.ifBlank { if (mcp) "Running a tool…" else "Thinking…" },
                 Modifier.padding(top = 5.dp), color = Am.OnDark, fontSize = 12.sp,

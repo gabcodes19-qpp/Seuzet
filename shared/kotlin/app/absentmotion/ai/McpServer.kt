@@ -579,10 +579,10 @@ object McpServer {
         put(tool("effect.catalog", "The complete installed effect catalogue, including every category and imported pack. Paged so thousands of effects are readable. Returns id, key, name, category and parameter count; use effect.info for full parameters.", """{"category":{"type":"string"},"query":{"type":"string"},"offset":{"type":"integer"},"limit":{"type":"integer"}}"""))
         put(tool("effect.categories", "Every effect category with its display name and exact effect count. Use these keys with effect.catalog.", "{}"))
         put(tool("effect.info", "Full details for one effect: description, origin, category, presets, shortcuts and every editable parameter with type, default, range, step, unit and choice options.", """{"effectId":{"type":"string"}}""", listOf("effectId")))
-        put(tool("asset.roots", "List the app's asset folders (project media, projects, effects, fonts, templates, presets, recovery, AI) with file counts and sizes.", "{}"))
+        put(tool("asset.roots", "List the app's asset folders (project media, projects, effects, fonts, templates, presets, recovery, models, plugins, extensions, tools, brushes, downloads, image library, online audio, AI) with file counts and sizes.", "{}"))
         put(tool("asset.list", "Browse files in one asset root. path is relative to the root; recursive lists subfolders. Returns name, relative path, size, modified time and type.", """{"root":{"type":"string"},"path":{"type":"string"},"recursive":{"type":"boolean"},"limit":{"type":"integer"}}"""))
         put(tool("asset.import", "Copy a content://, file:// or direct https:// file into an asset folder without placing it on the timeline. Root is project-media (default) or ai. Returns the stored file URI, ready for media.add.", """{"uri":{"type":"string"},"root":{"type":"string"},"name":{"type":"string"},"overwrite":{"type":"boolean"}}""", listOf("uri")))
-        put(tool("asset.remove", "Delete one file inside an asset folder. Files still used by the open project are refused. This cannot be undone.", """{"root":{"type":"string"},"path":{"type":"string"}}""", listOf("root", "path")))
+        put(tool("asset.remove", "Delete one file from a media asset folder (project-media, ai, downloader, image-library, online-audio or tool-data). Files still used by the open project are refused. This cannot be undone.", """{"root":{"type":"string"},"path":{"type":"string"}}""", listOf("root", "path")))
         put(tool("project.list", "Every saved project and element in the library, including damaged files, with size, duration, frame rate, modified time and which one is open.", """{"includeDamaged":{"type":"boolean"}}"""))
         put(tool("project.info", "Read a saved project by id without opening it: dimensions, duration, layer/effect/media counts, versions and file size.", """{"id":{"type":"string"}}""", listOf("id")))
         put(tool("project.create", "Create a new empty project and save it to the library. Set open true to switch the editor to it.", """{"title":{"type":"string"},"width":{"type":"integer"},"height":{"type":"integer"},"fps":{"type":"integer"},"bgColor":{"type":"string"},"open":{"type":"boolean"}}"""))
@@ -1586,6 +1586,16 @@ internal object McpTools {
         "templates" to File(app.filesDir, "templates"),
         "presets" to File(app.filesDir, "presets"),
         "recovery" to File(app.filesDir, "recovery"),
+        "models" to File(app.filesDir, "models"),
+        "plugins" to File(app.filesDir, "plugins"),
+        "extensions" to File(app.filesDir, "extensions"),
+        "tools" to File(app.filesDir, "tools"),
+        "tool-data" to File(app.filesDir, "tool-data"),
+        "brushes" to File(app.filesDir, "brushes"),
+        "downloader" to File(app.filesDir, "downloader"),
+        "image-library" to File(app.filesDir, "image-library"),
+        "online-audio" to File(app.filesDir, "online-audio"),
+        "goldmotion" to File(app.filesDir, "goldmotion"),
         "ai" to (app.getExternalFilesDir(null)?.resolve("ai") ?: File(app.filesDir, "ai")),
     )
 
@@ -1656,6 +1666,9 @@ internal object McpTools {
     private fun assetRemove(state: EditorState, args: JSONObject, app: Context): String {
         val roots = assetRootMap(state, app)
         val name = args.getString("root")
+        require(name in setOf("project-media", "ai", "downloader", "image-library", "online-audio", "tool-data")) {
+            "asset.remove is limited to media folders; use the app to remove installed $name files"
+        }
         val root = roots[name] ?: error("unknown asset root '$name'")
         val target = assetFile(root, args.getString("path"))
         require(target.isFile) { "not a file: ${args.getString("path")}" }

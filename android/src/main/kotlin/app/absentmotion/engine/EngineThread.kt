@@ -492,6 +492,8 @@ class EngineThread(private val background: Int, context: Context? = null, privat
             }
             target = engine().attach(surface, forEncoder = false)
             this.surface = surface
+            // A fresh surface must draw even when the view itself is unchanged.
+            lastRequestedView = null
             mediaScene?.let { videos?.update(it, requestedView?.timeMs ?: 0, playing) }
             val own = synchronized(shown) { shown.lastOrNull { it.surface === surface }?.view } ?: return
             if (own !== view) pendingView.set(own to viewSerial.incrementAndGet())

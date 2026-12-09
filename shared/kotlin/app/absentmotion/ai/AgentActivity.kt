@@ -61,7 +61,7 @@ object AgentActivity {
         this.detail = detail.take(240)
     }
 
-    fun setThinking(text: String) {
+    fun showThinking(text: String) {
         thinking = text.trim().takeLast(220)
     }
 
