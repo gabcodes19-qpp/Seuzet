@@ -49,12 +49,16 @@ object AiAgent {
         job = null
         contents = JSONArray()
         project = null
+        AgentActivity.resetTokens()
+        AgentActivity.finish()
         ui { messages.clear(); error = null; status = ""; busy = false }
     }
 
     fun cancel() {
         job?.cancel()
         job = null
+        AgentActivity.setAction("Stopped")
+        AgentActivity.finish()
         ui { busy = false; status = "Stopped" }
     }
 
@@ -76,16 +80,21 @@ object AiAgent {
             ui { error = "Add your Gemini API key first." }
             return
         }
+        val provider = state.settings.agentProvider
+        val model = state.settings.geminiModel.ifBlank { GeminiClient.defaultModel(provider) }
+        AgentActivity.begin(provider, model, "Uploading the reference video…")
         ui { error = null; busy = true; status = "Uploading the reference video…" }
         job = scope.launch {
             runCatching {
                 val name = uri.lastPathSegment?.substringAfterLast('/').orEmpty().ifBlank { "reference.mp4" }
                 val uploaded = GeminiClient.uploadVideo(context.applicationContext, key, uri, name)
+                AgentActivity.setAction("Studying the reference video…")
                 ui { status = "Studying the reference video…" }
                 turn(context.applicationContext, state, key, referencePrompt, uploaded)
             }.onFailure { failure ->
                 if (failure !is kotlinx.coroutines.CancellationException) ui { error = failure.message ?: "The reference video could not be analysed." }
             }
+            AgentActivity.finish()
             ui {
                 busy = false
                 if (error == null) status = "Ready"
@@ -94,12 +103,16 @@ object AiAgent {
     }
 
     private fun start(context: Context, state: EditorState, key: String, text: String, video: GeminiClient.Uploaded?) {
+        val provider = state.settings.agentProvider
+        val model = state.settings.geminiModel.ifBlank { GeminiClient.defaultModel(provider) }
+        AgentActivity.begin(provider, model, "Thinking…")
         ui { error = null; busy = true; status = "Thinking…" }
         job = scope.launch {
             runCatching { turn(context.applicationContext, state, key, text, video) }
                 .onFailure { failure ->
                     if (failure !is kotlinx.coroutines.CancellationException) ui { error = failure.message ?: "The agent could not finish." }
                 }
+            AgentActivity.finish()
             ui {
                 busy = false
                 if (error == null) status = "Ready"
@@ -122,12 +135,19 @@ object AiAgent {
         val system = systemPrompt(state)
         var finalText = false
         for (round in 0 until 14) {
+            AgentActivity.nextRound()
+            AgentActivity.setAction(if (round == 0) "Thinking…" else "Continuing…")
             ui { status = if (round == 0) "Thinking…" else "Continuing…" }
             val reply = GeminiClient.generate(
                 key, state.settings.geminiModel, contents, geminiTools(), system,
                 provider = state.settings.agentProvider,
                 baseUrl = state.settings.agentBaseUrl,
+                onUpdate = { live, thought ->
+                    if (thought) AgentActivity.setThinking(live) else if (live.isNotBlank()) AgentActivity.setAction("Writing…", live)
+                },
             )
+            AgentActivity.addUsage(reply.usage)
+            if (reply.thoughts.isNotBlank()) AgentActivity.setThinking(reply.thoughts)
             if (reply.text.isNotBlank()) {
                 val answer = reply.text
                 ui { messages += AgentMessage("assistant", answer) }
@@ -144,6 +164,7 @@ object AiAgent {
             finalText = false
             val responses = JSONArray()
             for (call in reply.calls) {
+                AgentActivity.setAction("Using ${call.name}", call.args.toString().take(240))
                 ui { status = "Using ${call.name}…" }
                 val result = runCatching { McpTools.call(call.name, call.args, context) }
                     .getOrElse { "ERROR: ${it.message ?: it.javaClass.simpleName}" }

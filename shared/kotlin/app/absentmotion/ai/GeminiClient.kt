@@ -20,7 +20,14 @@ object GeminiClient {
 
     class Failure(message: String) : Exception(message)
 
-    data class Reply(val content: JSONObject?, val text: String, val calls: List<Call>, val thoughts: String = "")
+    data class Usage(val input: Long = 0, val output: Long = 0, val total: Long = 0) {
+        operator fun plus(other: Usage) = Usage(input + other.input, output + other.output, total + other.total)
+        val empty: Boolean get() = input == 0L && output == 0L && total == 0L
+    }
+
+    data class ModelInfo(val id: String, val name: String = id, val detail: String = "")
+
+    data class Reply(val content: JSONObject?, val text: String, val calls: List<Call>, val thoughts: String = "", val usage: Usage = Usage())
 
     data class Call(val name: String, val args: JSONObject, val signature: String? = null)
 
@@ -48,15 +55,43 @@ object GeminiClient {
         }
     }
 
+    fun defaultModel(provider: String): String = when (provider.trim().lowercase()) {
+        "claude" -> "claude-sonnet-4-5"
+        "deepseek" -> "deepseek-chat"
+        "openai" -> "gpt-4o-mini"
+        "custom" -> ""
+        else -> DEFAULT_MODEL
+    }
+
+    /** Recommended models when the provider's /models endpoint cannot be read. */
+    fun fallbackModels(provider: String): List<ModelInfo> = when (provider.trim().lowercase()) {
+        "claude" -> listOf(
+            ModelInfo("claude-sonnet-4-5", "Claude Sonnet 4.5", "Best balance for editing"),
+            ModelInfo("claude-opus-4-1", "Claude Opus 4.1", "Most capable"),
+            ModelInfo("claude-haiku-4-5", "Claude Haiku 4.5", "Fastest"),
+            ModelInfo("claude-3-7-sonnet-latest", "Claude 3.7 Sonnet", "Previous generation"),
+        )
+        "deepseek" -> listOf(ModelInfo("deepseek-chat", "DeepSeek Chat"), ModelInfo("deepseek-reasoner", "DeepSeek Reasoner"))
+        "openai" -> listOf(
+            ModelInfo("gpt-4.1", "GPT-4.1"), ModelInfo("gpt-4.1-mini", "GPT-4.1 mini"),
+            ModelInfo("gpt-4o", "GPT-4o"), ModelInfo("gpt-4o-mini", "GPT-4o mini"),
+            ModelInfo("o3", "o3"), ModelInfo("o4-mini", "o4-mini"),
+        )
+        "custom" -> emptyList()
+        else -> listOf(
+            ModelInfo("gemini-2.5-flash", "Gemini 2.5 Flash", "Fast, great for tools"),
+            ModelInfo("gemini-2.5-pro", "Gemini 2.5 Pro", "Strongest planning"),
+            ModelInfo("gemini-2.5-flash-lite", "Gemini 2.5 Flash-Lite", "Cheapest"),
+            ModelInfo("gemini-2.0-flash", "Gemini 2.0 Flash"),
+        )
+    }
+
     private fun resolveModel(provider: String, model: String): String {
         val clean = model.trim().removePrefix("models/")
-        if (clean.isNotBlank() && !clean.startsWith("gemini-", ignoreCase = true)) return clean
+        if (clean.isNotBlank()) return clean
         return when (provider.trim().lowercase()) {
-            "claude" -> "claude-sonnet-4-5"
-            "deepseek" -> "deepseek-chat"
-            "openai" -> "gpt-4o-mini"
-            "custom" -> throw Failure("Add a model name for the custom provider.")
-            else -> DEFAULT_MODEL
+            "custom" -> throw Failure("Choose a model for the custom provider.")
+            else -> defaultModel(provider)
         }
     }
 
@@ -74,11 +109,17 @@ object GeminiClient {
             body.put("toolConfig", JSONObject().put("functionCallingConfig", JSONObject().put("mode", "AUTO")))
         }
         if (!system.isNullOrBlank()) body.put("systemInstruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", system))))
-        body.put("generationConfig", JSONObject()
+        val generation = JSONObject()
             .put("temperature", 0.55)
             .put("maxOutputTokens", 8192)
-            .put("thinkingConfig", JSONObject().put("thinkingBudget", 0)))
-        return stream("$BASE/${safeModel(model)}:streamGenerateContent?alt=sse", key, body.toString().toByteArray(Charsets.UTF_8), onUpdate)
+        // 2.5/3 models can expose their thoughts; older models reject the
+        // thinkingConfig field entirely.
+        val chosen = safeModel(model)
+        if (chosen.startsWith("gemini-2.5") || chosen.startsWith("gemini-3")) {
+            generation.put("thinkingConfig", JSONObject().put("thinkingBudget", 1024).put("includeThoughts", true))
+        }
+        body.put("generationConfig", generation)
+        return stream("$BASE/$chosen:streamGenerateContent?alt=sse", key, body.toString().toByteArray(Charsets.UTF_8), onUpdate)
     }
 
     // ------------------------------------------------------------------
@@ -227,7 +268,7 @@ object GeminiClient {
             }
         }
         if (text.isNotBlank()) onUpdate?.invoke(text.takeLast(180), false)
-        return Reply(assemble(text, calls), text.trim(), calls)
+        return Reply(assemble(text, calls), text.trim(), calls, usage = openAiUsage(root.optJSONObject("usage")))
     }
 
     private fun generateClaude(
@@ -318,7 +359,7 @@ object GeminiClient {
             }
         }
         if (text.isNotEmpty()) onUpdate?.invoke(text.toString().takeLast(180), false)
-        return Reply(assemble(text.toString(), calls), text.toString().trim(), calls)
+        return Reply(assemble(text.toString(), calls), text.toString().trim(), calls, usage = claudeUsage(root.optJSONObject("usage")))
     }
 
     private fun parseCandidate(candidate: JSONObject, text: StringBuilder, thoughts: StringBuilder, calls: MutableList<Call>, onUpdate: ((String, Boolean) -> Unit)?): Pair<Long, Long> {
@@ -369,12 +410,13 @@ object GeminiClient {
         val text = StringBuilder()
         val thoughts = StringBuilder()
         val calls = ArrayList<Call>()
+        var usage = Usage()
         if (connection.contentType?.contains("text/event-stream", ignoreCase = true) != true) {
             val root = JSONObject(read(connection))
             val candidate = root.optJSONArray("candidates")?.optJSONObject(0)
                 ?: throw Failure(root.optJSONObject("promptFeedback")?.optString("blockReason")?.let { "Gemini blocked the request: $it" } ?: "Gemini returned no answer.")
             parseCandidate(candidate, text, thoughts, calls, onUpdate)
-            return Reply(assemble(text.toString(), calls), text.toString().trim(), calls, thoughts.toString().trim())
+            return Reply(assemble(text.toString(), calls), text.toString().trim(), calls, thoughts.toString().trim(), geminiUsage(root.optJSONObject("usageMetadata")))
         }
         var saw = false
         var lastPush = 0L
@@ -390,10 +432,105 @@ object GeminiClient {
                 val callback = if (now - lastPush >= 90L) onUpdate else null
                 val (pushed, thought) = parseCandidate(candidate, text, thoughts, calls, callback)
                 if (pushed > 0L || thought > 0L) lastPush = now
+                // usageMetadata is cumulative in a stream; keep the latest.
+                root.optJSONObject("usageMetadata")?.let { usage = geminiUsage(it) }
             }
         }
         if (!saw) throw Failure("Gemini closed the response before sending an answer.")
-        return Reply(assemble(text.toString(), calls), text.toString().trim(), calls, thoughts.toString().trim())
+        return Reply(assemble(text.toString(), calls), text.toString().trim(), calls, thoughts.toString().trim(), usage)
+    }
+
+    private fun geminiUsage(meta: JSONObject?): Usage {
+        if (meta == null) return Usage()
+        val input = meta.optLong("promptTokenCount")
+        val output = meta.optLong("candidatesTokenCount") + meta.optLong("thoughtsTokenCount")
+        val total = meta.optLong("totalTokenCount").takeIf { it > 0 } ?: input + output
+        return Usage(input, output, total)
+    }
+
+    private fun openAiUsage(meta: JSONObject?): Usage {
+        if (meta == null) return Usage()
+        val input = meta.optLong("prompt_tokens")
+        val output = meta.optLong("completion_tokens")
+        return Usage(input, output, meta.optLong("total_tokens").takeIf { it > 0 } ?: input + output)
+    }
+
+    private fun claudeUsage(meta: JSONObject?): Usage {
+        if (meta == null) return Usage()
+        val input = meta.optLong("input_tokens")
+        val output = meta.optLong("output_tokens")
+        return Usage(input, output, input + output)
+    }
+
+    private fun getJson(url: String, headers: Map<String, String>): JSONObject {
+        val connection = URL(url).openConnection() as HttpURLConnection
+        connection.requestMethod = "GET"
+        connection.connectTimeout = 20_000
+        connection.readTimeout = 20_000
+        connection.instanceFollowRedirects = false
+        headers.forEach { (name, value) -> connection.setRequestProperty(name, value) }
+        connection.setRequestProperty("Accept", "application/json")
+        val code = connection.responseCode
+        if (code !in 200..299) {
+            val raw = runCatching { connection.errorStream?.bufferedReader()?.use { it.readText().take(4000) } }.getOrNull().orEmpty()
+            connection.disconnect()
+            throw Failure(extractError(raw, code))
+        }
+        val text = read(connection)
+        connection.disconnect()
+        return runCatching { JSONObject(text) }.getOrElse { throw Failure("The provider returned an unreadable model list.") }
+    }
+
+    /**
+     * Fetches the models the current key can actually use. The agent setup
+     * only offers this list (plus a recommended fallback) so users never have
+     * to remember or mistype a model id.
+     */
+    suspend fun listModels(key: String, provider: String, baseUrl: String = ""): List<ModelInfo> = withContext(Dispatchers.IO) {
+        if (key.isBlank()) throw Failure("Add the API key first, then load models.")
+        val clean = provider.trim().lowercase()
+        when (clean) {
+            "claude" -> {
+                val root = getJson("https://api.anthropic.com/v1/models?limit=100", mapOf("x-api-key" to key, "anthropic-version" to "2023-06-01"))
+                val array = root.optJSONArray("data") ?: JSONArray()
+                (0 until array.length()).mapNotNull { i ->
+                    val item = array.optJSONObject(i) ?: return@mapNotNull null
+                    val id = item.optString("id").takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                    ModelInfo(id, item.optString("display_name").ifBlank { id })
+                }
+            }
+            "deepseek", "openai", "custom" -> {
+                val endpoint = when (clean) {
+                    "deepseek" -> "https://api.deepseek.com/models"
+                    "openai" -> "https://api.openai.com/v1/models"
+                    else -> {
+                        val base = baseUrl.trim().trimEnd('/')
+                        require(base.startsWith("https://") || base.startsWith("http://")) { "Add a valid custom base URL first." }
+                        if (base.endsWith("/models")) base else "$base/models"
+                    }
+                }
+                val root = getJson(endpoint, mapOf("Authorization" to "Bearer $key"))
+                val array = root.optJSONArray("data") ?: root.optJSONArray("models") ?: JSONArray()
+                (0 until array.length()).mapNotNull { i ->
+                    val item = array.optJSONObject(i)
+                    val id = (item?.optString("id") ?: array.optString(i)).takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                    if (clean == "openai" && listOf("embedding", "tts", "whisper", "dall-e", "moderation", "image", "audio").any { it in id.lowercase() }) null
+                    else ModelInfo(id, item?.optString("name")?.ifBlank { id } ?: id, item?.optString("description").orEmpty())
+                }.sortedBy { it.id }
+            }
+            else -> {
+                val root = getJson("$BASE?pageSize=200", mapOf("x-goog-api-key" to key))
+                val array = root.optJSONArray("models") ?: JSONArray()
+                (0 until array.length()).mapNotNull { i ->
+                    val item = array.optJSONObject(i) ?: return@mapNotNull null
+                    val methods = item.optJSONArray("supportedGenerationMethods")
+                    val supports = methods == null || (0 until methods.length()).any { methods.optString(it) == "generateContent" }
+                    if (!supports) return@mapNotNull null
+                    val id = item.optString("name").removePrefix("models/").takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                    ModelInfo(id, item.optString("displayName").ifBlank { id }, item.optString("description"))
+                }
+            }
+        }.distinctBy { it.id }
     }
 
     private fun assemble(text: String, calls: List<Call>): JSONObject? {

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@drawable/ic_launcher_background" />
-    <foreground android:drawable="@drawable/ic_launcher_foreground" />
-    <monochrome android:drawable="@drawable/ic_launcher_foreground" />
+    <!-- No extra border: the supplied artwork keeps its own silver rounded
+         frame, centered within the 72dp adaptive safe zone. -->
+    <background android:drawable="@drawable/ic_launcher_backdrop" />
+    <foreground android:drawable="@drawable/ic_launcher_frame_layer" />
 </adaptive-icon>

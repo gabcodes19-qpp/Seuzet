@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The angel artwork already has its own silver rounded frame. Keep it inside
+     the adaptive safe zone so launchers show the whole frame instead of
+     cropping it, and match the artwork's outer tone behind the corners. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:width="72dp" android:height="72dp" android:gravity="center">
+        <bitmap android:src="@drawable/ic_launcher_frame" android:gravity="fill" />
+    </item>
+</layer-list>

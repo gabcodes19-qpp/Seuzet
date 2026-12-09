@@ -96,7 +96,7 @@ internal fun McpPanel(state: EditorState) {
         val clean = keyDraft.trim()
         if (clean.isEmpty()) return
         state.settings.geminiKey = clean
-        state.settings.geminiModel = modelDraft
+        state.settings.geminiModel = modelDraft.ifBlank { GeminiClient.defaultModel(agentProvider) }
         state.settings.agentProvider = agentProvider
         state.settings.agentBaseUrl = baseUrlDraft
         key = clean
@@ -143,12 +143,19 @@ internal fun McpPanel(state: EditorState) {
                 if (tab == 0) {
                     if (key.isBlank() || editingKey) SetupAgent(
                         keyDraft, { keyDraft = it }, showKey, { showKey = !showKey }, modelDraft, { modelDraft = it },
-                        agentProvider, { agentProvider = it }, baseUrlDraft, { baseUrlDraft = it },
+                        agentProvider, { next ->
+                            if (next != agentProvider) {
+                                agentProvider = next
+                                modelDraft = GeminiClient.defaultModel(next)
+                            }
+                        }, baseUrlDraft, { baseUrlDraft = it },
+                        keyForModels = keyDraft.ifBlank { key },
                         saved = key.isNotBlank(), onSave = ::saveKey,
                         onRemove = {
                             state.settings.geminiKey = ""
                             key = ""
                             keyDraft = ""
+                            modelDraft = GeminiClient.defaultModel(agentProvider)
                             editingKey = true
                             AiAgent.reset()
                         },
@@ -185,8 +192,11 @@ private fun SetupAgent(
     keyDraft: String, onKey: (String) -> Unit, show: Boolean, toggleShow: () -> Unit,
     modelDraft: String, onModel: (String) -> Unit,
     provider: String, onProvider: (String) -> Unit, baseUrlDraft: String, onBaseUrl: (String) -> Unit,
+    keyForModels: String,
     saved: Boolean, onSave: () -> Unit, onRemove: () -> Unit,
 ) {
+    var picker by remember { mutableStateOf(false) }
+    val chosenModel = modelDraft.ifBlank { GeminiClient.defaultModel(provider) }
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)) {
         Text("CONNECT AI PROVIDER", color = Am.Caption, fontSize = 9.sp, fontWeight = FontWeight.Bold)
         Text(
@@ -224,19 +234,123 @@ private fun SetupAgent(
             Text(if (show) "HIDE" else "SHOW", Modifier.padding(start = 8.dp).clickable(onClick = toggleShow), color = Am.Accent, fontSize = 9.sp, fontWeight = FontWeight.Bold)
         }
         Text("MODEL", Modifier.padding(top = 12.dp), color = Am.Caption, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-        BasicTextField(
-            value = modelDraft, onValueChange = onModel, singleLine = true,
-            modifier = Modifier.fillMaxWidth().padding(top = 4.dp).clip(RoundedCornerShape(8.dp)).background(Am.Field).padding(horizontal = 10.dp, vertical = 9.dp),
-            textStyle = TextStyle(color = Am.OnDark, fontSize = 11.sp, fontFamily = FontFamily.Monospace), cursorBrush = SolidColor(Am.Accent),
-            decorationBox = { inner -> Box { if (modelDraft.isEmpty()) Text(GeminiClient.DEFAULT_MODEL, color = Am.Caption, fontSize = 11.sp); inner() } },
+        Row(
+            Modifier.fillMaxWidth().padding(top = 4.dp).clip(RoundedCornerShape(8.dp)).background(Am.Field)
+                .clickable { picker = true }.padding(horizontal = 10.dp, vertical = 9.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    chosenModel.ifBlank { "Choose a model" }, color = if (chosenModel.isBlank()) Am.OnDarkDim else Am.OnDark,
+                    fontSize = 11.sp, fontFamily = FontFamily.Monospace, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+                Text("Tap to browse models available for this key", color = Am.Caption, fontSize = 8.sp)
+            }
+            Text("CHOOSE", Modifier.padding(start = 8.dp), color = Am.Accent, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+        }
+        if (modelDraft.isBlank()) Text(
+            "Recommended: ${GeminiClient.defaultModel(provider).ifBlank { "load the model list" }}",
+            Modifier.padding(top = 5.dp), color = Am.Caption, fontSize = 9.sp,
         )
-        Text("Leave the default for a sensible pick on this provider, or type any model with function calling. Reference-video replication needs Gemini.", Modifier.padding(top = 5.dp), color = Am.Caption, fontSize = 9.sp, lineHeight = 12.sp)
+        Text("Only models the provider lists are offered, so ids are never mistyped. Reference-video replication needs Gemini.", Modifier.padding(top = 5.dp), color = Am.Caption, fontSize = 9.sp, lineHeight = 12.sp)
+        if (picker) ModelChooser(
+            provider = provider, key = keyForModels.ifBlank { keyDraft }, baseUrl = baseUrlDraft,
+            selected = chosenModel,
+            onPick = { onModel(it); picker = false },
+            onClose = { picker = false },
+        )
         Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Action("SAVE KEY", enabled = keyDraft.trim().isNotEmpty(), onClick = onSave)
             if (saved) Action("REMOVE", enabled = true, onClick = onRemove, quiet = true)
         }
         Spacer(Modifier.height(12.dp))
         Text("The agent can read and edit layers, keyframes, expressions, effects, media, audio, text and the full project XML. You can also attach a reference video and ask it to recreate the whole edit.", color = Am.OnDarkDim, fontSize = 10.sp, lineHeight = 14.sp)
+    }
+}
+
+@Composable
+private fun ModelChooser(
+    provider: String, key: String, baseUrl: String, selected: String,
+    onPick: (String) -> Unit, onClose: () -> Unit,
+) {
+    var loading by remember { mutableStateOf(true) }
+    var models by remember { mutableStateOf<List<GeminiClient.ModelInfo>>(emptyList()) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var query by remember { mutableStateOf("") }
+    var reload by remember { mutableStateOf(0) }
+    LaunchedEffect(provider, key, baseUrl, reload) {
+        loading = true
+        error = null
+        runCatching { GeminiClient.listModels(key, provider, baseUrl) }
+            .onSuccess { models = it.ifEmpty { GeminiClient.fallbackModels(provider) } }
+            .onFailure {
+                models = GeminiClient.fallbackModels(provider)
+                error = it.message ?: "Could not load models."
+            }
+        loading = false
+    }
+    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Box(Modifier.fillMaxSize().background(Color(0xB3000000)).clickable { onClose() }, Alignment.BottomCenter) {
+            Column(
+                Modifier.fillMaxWidth().fillMaxHeight(0.82f).clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp))
+                    .background(Am.Panel).navigationBarsPadding().imePadding().clickable { },
+            ) {
+                Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 10.dp, top = 14.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("CHOOSE A MODEL", color = Am.OnDark, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        Text(if (loading) "Reading ${provider.ifBlank { "provider" }} models…" else "${models.size} models available", color = Am.OnDarkDim, fontSize = 10.sp)
+                    }
+                    Box(Modifier.size(32.dp).clip(CircleShape).background(Am.Button).clickable { onClose() }, Alignment.Center) {
+                        Icon(ChromeIcons.CloseThick, null, Modifier.size(16.dp), tint = Am.OnDark)
+                    }
+                }
+                BasicTextField(
+                    value = query, onValueChange = { query = it }, singleLine = true,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(9.dp)).background(Am.Field).padding(horizontal = 11.dp, vertical = 9.dp),
+                    textStyle = TextStyle(color = Am.OnDark, fontSize = 12.sp), cursorBrush = SolidColor(Am.Accent),
+                    decorationBox = { inner -> Box { if (query.isEmpty()) Text("Search models…", color = Am.Caption, fontSize = 12.sp); inner() } },
+                )
+                error?.let {
+                    Text(
+                        it, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).clip(RoundedCornerShape(7.dp)).background(Color(0x33FF5A5A)).padding(8.dp),
+                        color = Color(0xFFFFB4B4), fontSize = 10.sp, lineHeight = 14.sp,
+                    )
+                }
+                val shown = models.filter {
+                    query.isBlank() || it.id.contains(query, true) || it.name.contains(query, true)
+                }
+                if (loading) {
+                    Text("Loading…", Modifier.fillMaxWidth().padding(24.dp), color = Am.OnDarkDim, fontSize = 12.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                } else {
+                    LazyColumn(Modifier.fillMaxWidth().weight(1f).padding(top = 4.dp)) {
+                        items(shown) { model ->
+                            val active = model.id == selected
+                            Row(
+                                Modifier.fillMaxWidth().clickable { onPick(model.id) }
+                                    .background(if (active) Am.Accent.copy(alpha = 0.12f) else Color.Transparent)
+                                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(model.name, color = if (active) Am.Accent else Am.OnDark, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                    Text(model.id, color = Am.OnDarkDim, fontSize = 9.sp, fontFamily = FontFamily.Monospace)
+                                    if (model.detail.isNotBlank()) Text(
+                                        model.detail, color = Am.Caption, fontSize = 9.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                                if (active) Text("CURRENT", color = Am.Accent, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                        item {
+                            Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                SmallAction("REFRESH") { reload++ }
+                                SmallAction("DEFAULT") { onPick(GeminiClient.defaultModel(provider)) }
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 

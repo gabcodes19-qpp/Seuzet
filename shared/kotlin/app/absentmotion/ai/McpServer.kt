@@ -59,6 +59,7 @@ import app.absentmotion.model.removeEffect
 import app.absentmotion.model.formatFloats
 import app.absentmotion.model.keyframes
 import app.absentmotion.model.mediaUris
+import app.absentmotion.model.parseColor
 import app.absentmotion.model.replaceMedia
 import app.absentmotion.model.withBlend
 import app.absentmotion.model.withContent
@@ -126,6 +127,7 @@ object McpServer {
             activity.add(0, McpActivity(System.currentTimeMillis(), lastAgent, tool, okCall, ms, event))
             while (activity.size > 200) activity.removeAt(activity.lastIndex)
         }
+        AgentActivity.finishedMcp(tool, okCall, ms)
     }
 
     val running: Boolean get() = server?.isClosed == false
@@ -455,6 +457,7 @@ object McpServer {
                 "tools/call" -> {
                     val name = params.optString("name")
                     val args = params.optJSONObject("arguments") ?: JSONObject()
+                    AgentActivity.startedMcp(name, lastAgent)
                     val started = System.nanoTime()
                     fun elapsed() = (System.nanoTime() - started) / 1_000_000
                     fun errorText(text: String) = ok(
@@ -570,8 +573,26 @@ object McpServer {
         put(tool("effect.duplicate", "Duplicate an effect on a layer, keeping all its values and keyframes.", """{"id":{"type":"integer"},"index":{"type":"integer"}}""", listOf("id", "index")))
         put(tool("scene.attr", "Read, set or remove a raw attribute on the scene root. Omit value to read; pass null to remove.", """{"name":{"type":"string"},"value":{"type":"string"}}""", listOf("name")))
         put(tool("scene.fonts", "List fonts used by the project and whether each one is installed locally.", "{}"))
-        put(tool("fonts.install", "Download every missing font used by the project in the background and re-render when they are ready.", "{}"))
+        put(tool("fonts.install", "Download every missing font used by the project and wait until the rebuilt text layout is applied. Returns the fonts that are still missing.", "{}"))
         put(tool("project.save", "Save the project to disk immediately and flush pending saves.", "{}"))
+        put(tool("effect.catalog", "The complete installed effect catalogue, including every category and imported pack. Paged so thousands of effects are readable. Returns id, key, name, category and parameter count; use effect.info for full parameters.", """{"category":{"type":"string"},"query":{"type":"string"},"offset":{"type":"integer"},"limit":{"type":"integer"}}"""))
+        put(tool("effect.categories", "Every effect category with its display name and exact effect count. Use these keys with effect.catalog.", "{}"))
+        put(tool("effect.info", "Full details for one effect: description, origin, category, presets, shortcuts and every editable parameter with type, default, range, step, unit and choice options.", """{"effectId":{"type":"string"}}""", listOf("effectId")))
+        put(tool("asset.roots", "List the app's asset folders (project media, projects, effects, fonts, templates, presets, recovery, AI) with file counts and sizes.", "{}"))
+        put(tool("asset.list", "Browse files in one asset root. path is relative to the root; recursive lists subfolders. Returns name, relative path, size, modified time and type.", """{"root":{"type":"string"},"path":{"type":"string"},"recursive":{"type":"boolean"},"limit":{"type":"integer"}}"""))
+        put(tool("asset.import", "Copy a content://, file:// or direct https:// file into an asset folder without placing it on the timeline. Root is project-media (default) or ai. Returns the stored file URI, ready for media.add.", """{"uri":{"type":"string"},"root":{"type":"string"},"name":{"type":"string"},"overwrite":{"type":"boolean"}}""", listOf("uri")))
+        put(tool("asset.remove", "Delete one file inside an asset folder. Files still used by the open project are refused. This cannot be undone.", """{"root":{"type":"string"},"path":{"type":"string"}}""", listOf("root", "path")))
+        put(tool("project.list", "Every saved project and element in the library, including damaged files, with size, duration, frame rate, modified time and which one is open.", """{"includeDamaged":{"type":"boolean"}}"""))
+        put(tool("project.info", "Read a saved project by id without opening it: dimensions, duration, layer/effect/media counts, versions and file size.", """{"id":{"type":"string"}}""", listOf("id")))
+        put(tool("project.create", "Create a new empty project and save it to the library. Set open true to switch the editor to it.", """{"title":{"type":"string"},"width":{"type":"integer"},"height":{"type":"integer"},"fps":{"type":"integer"},"bgColor":{"type":"string"},"open":{"type":"boolean"}}"""))
+        put(tool("project.duplicate", "Duplicate a saved project with all its media, then optionally open the copy.", """{"id":{"type":"string"},"open":{"type":"boolean"}}""", listOf("id")))
+        put(tool("project.rename", "Change the title of a saved project, or of the open project when id is omitted.", """{"id":{"type":"string"},"title":{"type":"string"}}""", listOf("title")))
+        put(tool("project.versions", "List the automatic version history of a saved project, newest first, with timestamps in milliseconds.", """{"id":{"type":"string"}}"""))
+        put(tool("project.restore", "Restore a saved project version by time from project.versions. The current state is snapshotted first; the editor reloads when restoring the open project.", """{"id":{"type":"string"},"time":{"type":"integer"}}""", listOf("time")))
+        put(tool("project.delete", "Delete a saved project, its media and versions. Never deletes the project that is currently open. Cannot be undone.", """{"id":{"type":"string"}}""", listOf("id")))
+        put(tool("project.open", "Switch the editor to another saved project. The current project is flushed first; the call returns before the new project finishes loading.", """{"id":{"type":"string"}}""", listOf("id")))
+        put(tool("library.presets", "List saved layer presets in the library with title, size and duration. Apply them from the presets screen.", "{}"))
+        put(tool("library.templates", "List installed templates with title, size, duration and layer count. Use project.create with a template recipe or open one from the home screen.", "{}"))
         put(tool("app.settings", "Read playback and preview settings: previewQuality, backgroundPreview, fullMotionBlur, useProxies, pixelMode, gridMode, cameraMode, soloMode.", "{}"))
         put(tool("app.setting", "Change one playback or preview setting. Names are the same as app.settings.", """{"name":{"type":"string"},"value":{"type":"string"}}""", listOf("name", "value")))
     }
@@ -592,11 +613,13 @@ internal object McpToolGroups {
     val groups = listOf("read", "edit", "media", "device_media", "delete")
 
     fun groupOf(name: String, args: JSONObject): String = when (name) {
-        "layer.delete", "keyframe.remove", "keyframe.clear", "effect.remove" -> "delete"
+        "layer.delete", "keyframe.remove", "keyframe.clear", "effect.remove", "asset.remove", "project.delete" -> "delete"
         "media.add" -> if (args.optString("uri").startsWith("http")) "media" else "device_media"
-        "media.replace", "fonts.install" -> "media"
+        "media.replace", "fonts.install", "asset.import" -> "media"
         "scene.info", "scene.xml", "layer.list", "layer.attrs", "property.list", "keyframe.list",
         "expression.get", "expression.eval", "media.list", "effect.list", "effect.list_on_layer",
+        "effect.catalog", "effect.categories", "effect.info", "asset.roots", "asset.list",
+        "project.list", "project.info", "project.versions", "library.presets", "library.templates",
         "time.set", "preview.render", "app.info", "app.settings", "bookmark.list", "scene.fonts", "layer.bounds" -> "read"
         else -> "edit"
     }
@@ -863,7 +886,14 @@ internal object McpTools {
         }
         "media.add" -> mediaAdd(McpBridge.onMain { it }, args, context, args.optString("kind", "auto"))
         "media.replace" -> mediaReplace(McpBridge.onMain { it }, args, context)
+        "asset.roots" -> McpBridge.onMain { state -> assetRoots(state, context ?: McpBridge.context() ?: error("No editor context available")) }
+        "asset.list" -> McpBridge.onMain { state -> assetList(state, args, context ?: McpBridge.context() ?: error("No editor context available")) }
+        "asset.import" -> assetImport(McpBridge.onMain { it }, args, context)
+        "asset.remove" -> McpBridge.onMain { state -> assetRemove(state, args, context ?: McpBridge.context() ?: error("No editor context available")) }
         "effect.list" -> effectList(args, context)
+        "effect.catalog" -> effectCatalog(args, context)
+        "effect.categories" -> effectCategories(context)
+        "effect.info" -> effectInfo(args, context)
         "effect.add" -> effectAdd(McpBridge.onMain { it }, args, context)
         "effect.list_on_layer" -> McpBridge.onMain { state ->
             val layer = state.scene.layer(args.getLong("id")) ?: error("no layer")
@@ -1124,28 +1154,137 @@ internal object McpTools {
                     .put("installed", state.engine.fonts?.localFile(name) != null))
             }.toString(2)
         }
-        "fonts.install" -> McpBridge.onMain { state ->
-            val library = state.engine.fonts ?: error("font library unavailable")
-            val missing = runBlocking(Dispatchers.IO) { library.missing(state.project) }
+        "fonts.install" -> {
+            val library = McpBridge.onMain { it.engine.fonts } ?: error("font library unavailable")
+            val missing = McpBridge.onMain { state -> runBlocking(Dispatchers.IO) { library.missing(state.project) } }
             if (missing.isEmpty()) "all fonts are installed"
             else {
-                val engine = state.engine
-                Thread {
-                    runCatching { runBlocking(Dispatchers.IO) { library.fetchMissing(state.project) } }
-                    runCatching {
-                        McpBridge.onMain { s ->
-                            PreviewCache.forget()
-                            s.engine.setScene(s.project)
-                        }
-                    }
-                }.apply { isDaemon = true }.start()
-                "downloading ${missing.size} font(s): ${missing.joinToString(", ").take(160)}"
+                // Drive the same overlay/state path as opening a project and
+                // tapping Download, instead of a detached thread that could
+                // never invalidate the prepared text cache.
+                McpBridge.onMain { state ->
+                    state.downloadFonts?.invoke(false) ?: error("the editor is still opening; try again")
+                }
+                val deadline = System.currentTimeMillis() + 180_000
+                while (System.currentTimeMillis() < deadline && McpBridge.onMain { s -> s.fontsDownloading || s.fontsApplying }) {
+                    Thread.sleep(200)
+                }
+                val remaining = McpBridge.onMain { state -> runBlocking(Dispatchers.IO) { library.missing(state.project) } }
+                if (remaining.isEmpty()) "installed ${missing.size} font(s)"
+                else "downloaded ${missing.size - remaining.size} of ${missing.size}; still missing: ${remaining.joinToString(", ").take(200)}" +
+                    (library.lastError?.let { " ($it)" } ?: "")
             }
         }
         "project.save" -> McpBridge.onMain { state ->
             state.saver.commit(state.project)
             state.saver.flush()
             "saved"
+        }
+        "project.list" -> McpBridge.onMain { state ->
+            val includeDamaged = args.optBoolean("includeDamaged", true)
+            JSONArray().apply {
+                for (info in state.store.list(includeDamaged)) put(JSONObject()
+                    .put("id", info.id).put("title", info.title).put("width", info.width).put("height", info.height)
+                    .put("fps", info.fps).put("durationMs", info.durationMs).put("sizeBytes", info.sizeBytes)
+                    .put("modified", info.modified).put("isElement", info.isElement).put("damaged", info.damaged)
+                    .put("current", info.id == state.projectId)
+                    .put("thumbnail", info.thumbnail?.let { "file://${it.absolutePath}" } ?: JSONObject.NULL))
+            }.toString(2)
+        }
+        "project.info" -> McpBridge.onMain { state -> projectInfo(state, args) }
+        "project.create" -> McpBridge.onMain { state ->
+            val title = args.optString("title", "Untitled").take(120)
+            val scene = Scene.create(
+                title, args.optInt("width", 1080).coerceIn(16, 16_384),
+                args.optInt("height", 1920).coerceIn(16, 16_384), args.optInt("fps", 30).coerceIn(1, 240),
+                parseColor(args.optString("bgColor", "#ff000000")) ?: 0,
+            )
+            val id = state.store.create(scene)
+            val open = args.optBoolean("open", false)
+            if (open) state.openProject?.invoke(id) ?: error("Open the editor before asking it to switch projects")
+            JSONObject().put("id", id).put("title", title).put("opening", open).toString(2)
+        }
+        "project.duplicate" -> McpBridge.onMain { state ->
+            val source = args.optString("id", state.projectId)
+            val copy = state.store.duplicate(source) ?: error("no readable project $source")
+            val open = args.optBoolean("open", false)
+            if (open) state.openProject?.invoke(copy) ?: error("Open the editor before asking it to switch projects")
+            JSONObject().put("id", copy).put("source", source).put("opening", open).toString(2)
+        }
+        "project.rename" -> McpBridge.onMain { state ->
+            val title = args.getString("title").trim().take(120)
+            require(title.isNotEmpty()) { "title cannot be empty" }
+            val id = args.optString("id", "").takeIf { it.isNotBlank() }
+            if (id == null || id == state.projectId) {
+                state.edit("mcp-project-title") { it.withTitle(title) }
+                "renamed the open project"
+            } else {
+                val scene = state.store.load(id) ?: error("no readable project $id")
+                state.store.save(id, scene.withTitle(title))
+                "renamed $id"
+            }
+        }
+        "project.versions" -> McpBridge.onMain { state ->
+            val id = args.optString("id", state.projectId)
+            JSONArray().apply {
+                for (version in state.store.versions.list(id)) put(JSONObject()
+                    .put("time", version.time).put("date", java.util.Date(version.time).toString())
+                    .put("sizeBytes", version.file.length()).put("hasThumbnail", version.thumbnail.exists()))
+            }.toString(2)
+        }
+        "project.restore" -> McpBridge.onMain { state ->
+            val id = args.optString("id", state.projectId)
+            val time = args.getLong("time")
+            val version = state.store.versions.list(id).firstOrNull { it.time == time }
+                ?: error("no version $time for project $id")
+            val current = id == state.projectId
+            if (current) {
+                state.playing = false
+                state.commitTyping()
+                state.saver.commit(state.project)
+                state.saver.flush().get()
+            }
+            state.store.restore(id, version)
+            if (current) state.openProject?.invoke(id) ?: error("Open the editor before restoring its project")
+            "restored ${if (current) "the open project" else id} to $time" + if (current) "; reloading" else ""
+        }
+        "project.delete" -> McpBridge.onMain { state ->
+            val id = args.getString("id")
+            require(id != state.projectId) { "Close the project before deleting it" }
+            require(state.store.exists(id)) { "no project $id" }
+            state.store.delete(id, (context ?: McpBridge.context())?.getExternalFilesDir(null)?.resolve("ai"))
+            "deleted project $id"
+        }
+        "project.open" -> McpBridge.onMain { state ->
+            val id = args.getString("id")
+            require(state.store.exists(id)) { "no project $id" }
+            if (id == state.projectId) "already open" else {
+                state.openProject?.invoke(id) ?: error("Open the editor before asking it to switch projects")
+                "opening project $id"
+            }
+        }
+        "library.presets" -> McpBridge.onMain {
+            val app = context ?: McpBridge.context() ?: error("No editor context available")
+            JSONArray().apply {
+                for (preset in app.absentmotion.library.PresetStore(app).list()) put(JSONObject()
+                    .put("id", preset.id).put("title", preset.scene.title)
+                    .put("width", preset.scene.width).put("height", preset.scene.height)
+                    .put("durationMs", preset.scene.totalTime).put("layers", preset.scene.layers.size)
+                    .put("hasLayer", preset.layer != null))
+            }.toString(2)
+        }
+        "library.templates" -> McpBridge.onMain {
+            val app = context ?: McpBridge.context() ?: error("No editor context available")
+            val dir = File(app.filesDir, "templates")
+            JSONArray().apply {
+                for (folder in dir.listFiles { f -> f.isDirectory }.orEmpty().sortedBy { it.name }) {
+                    val file = File(folder, "scene.xml").takeIf { it.isFile } ?: continue
+                    val scene = runCatching { Scene.parse(file.readText()) }.getOrNull() ?: continue
+                    put(JSONObject().put("id", folder.name).put("title", scene.title)
+                        .put("width", scene.width).put("height", scene.height)
+                        .put("durationMs", scene.totalTime).put("layers", scene.layers.size))
+                }
+            }.toString(2)
         }
         "app.settings" -> McpBridge.onMain { state ->
             JSONObject().put("previewQuality", state.settings.previewQuality.name)
@@ -1369,6 +1508,184 @@ internal object McpTools {
                         .put("options", JSONArray(p.options)))
                 }))
         }.toString(2)
+    }
+
+    private fun effectCatalog(args: JSONObject, context: Context?): String {
+        val app = context ?: McpBridge.context() ?: error("No editor context available")
+        val catalog = EffectCatalog.read(app)
+        val category = args.optString("category", "").trim().lowercase()
+        val query = args.optString("query", "").trim().lowercase()
+        val offset = args.optInt("offset", 0).coerceAtLeast(0)
+        val limit = args.optInt("limit", 100).coerceIn(1, 500)
+        val matches = catalog.listed(category.ifBlank { null }).filter { effect ->
+            query.isEmpty() || effect.name.lowercase().contains(query) || effect.id.lowercase().contains(query) ||
+                effect.key.lowercase().contains(query) || effect.aliases.any { it.lowercase().contains(query) }
+        }
+        val page = matches.drop(offset).take(limit)
+        return JSONObject().put("total", matches.size).put("offset", offset).put("count", page.size)
+            .put("category", category.ifBlank { "all" })
+            .put("effects", JSONArray().apply {
+                for (effect in page) put(JSONObject().put("id", effect.id).put("key", effect.key).put("name", effect.name)
+                    .put("category", effect.category).put("origin", effect.origin).put("available", effect.available)
+                    .put("description", effect.description).put("params", effect.params.size)
+                    .put("presets", effect.presets.size).put("presetNames", JSONArray(effect.presets.map { it.name })))
+            }).toString(2)
+    }
+
+    private fun effectCategories(context: Context?): String {
+        val app = context ?: McpBridge.context() ?: error("No editor context available")
+        val catalog = EffectCatalog.read(app)
+        return JSONArray().apply {
+            for ((key, name) in catalog.categories) put(JSONObject().put("id", key).put("name", name)
+                .put("count", catalog.listed(key).size))
+        }.toString(2)
+    }
+
+    private fun effectInfo(args: JSONObject, context: Context?): String {
+        val app = context ?: McpBridge.context() ?: error("No editor context available")
+        val catalog = EffectCatalog.read(app)
+        val wanted = args.optString("effectId", "").trim()
+        require(wanted.isNotEmpty()) { "effectId is required" }
+        val effect = catalog.find(wanted)
+            ?: catalog.definitions.firstOrNull { it.key.equals(wanted, true) || it.name.equals(wanted, true) }
+            ?: catalog.definitions.firstOrNull { it.name.contains(wanted, true) || it.key.contains(wanted, true) }
+            ?: error("no effect '$wanted'")
+        return JSONObject().put("id", effect.id).put("key", effect.key).put("name", effect.name)
+            .put("category", effect.category).put("description", effect.description)
+            .put("origin", effect.origin).put("available", effect.available).put("since", effect.since)
+            .put("native", effect.native).put("external", effect.external)
+            .put("aliases", JSONArray(effect.aliases))
+            .put("presets", JSONArray().apply {
+                for (preset in effect.presets) put(JSONObject().put("name", preset.name).put("slug", preset.slug)
+                    .put("values", JSONObject().apply { for ((k, v) in preset.values) put(k, v) })
+                    .put("keyframes", JSONArray().apply {
+                        for ((param, keys) in preset.keys) put(JSONObject().put("parameter", param).put("keys", JSONArray().apply {
+                            for (k in keys) put(JSONObject().put("t", k.t).put("value", k.v).put("easing", k.e ?: "linear"))
+                        }))
+                    }))
+            })
+            .put("shortcuts", JSONArray().apply {
+                for (s in effect.shortcuts) put(JSONObject().put("key", s.key).put("name", s.name).put("description", s.description))
+            })
+            .put("params", JSONArray().apply {
+                for (p in effect.params) put(JSONObject().put("id", p.id).put("label", p.label).put("type", p.type)
+                    .put("kind", p.kind).put("default", p.default).put("min", p.min).put("max", p.max)
+                    .put("step", p.step).put("unit", p.unit).put("percent", p.percent).put("pixels", p.pixels)
+                    .put("options", JSONArray(p.options)).put("choiceValues", JSONArray(p.choiceValues.map { it.toString() }))
+                    .put("section", p.section ?: JSONObject.NULL).put("after", p.after ?: JSONObject.NULL)
+                    .put("showWhen", p.showWhen?.let { (key, values) -> JSONObject().put(key, JSONArray(values.toList())) } ?: JSONObject.NULL))
+            }).toString(2)
+    }
+
+    private fun assetRootMap(state: EditorState, app: Context): LinkedHashMap<String, File> = linkedMapOf(
+        "project-media" to state.store.mediaDir(state.projectId),
+        "projects" to File(app.filesDir, "projects"),
+        "effects" to File(app.filesDir, "effects-added"),
+        "fonts" to File(app.filesDir, "fonts"),
+        "templates" to File(app.filesDir, "templates"),
+        "presets" to File(app.filesDir, "presets"),
+        "recovery" to File(app.filesDir, "recovery"),
+        "ai" to (app.getExternalFilesDir(null)?.resolve("ai") ?: File(app.filesDir, "ai")),
+    )
+
+    private fun assetRoots(state: EditorState, app: Context): String {
+        val roots = assetRootMap(state, app)
+        return JSONObject().put("projectId", state.projectId).put("folders", JSONArray().apply {
+            for ((name, folder) in roots) {
+                var files = 0L
+                var bytes = 0L
+                var seen = 0
+                if (folder.isDirectory) folder.walkTopDown().forEach { file ->
+                    if (++seen > 50_000) return@forEach
+                    if (file.isFile) { files++; bytes += file.length() }
+                }
+                put(JSONObject().put("root", name).put("path", folder.absolutePath).put("exists", folder.exists())
+                    .put("files", files).put("bytes", bytes))
+            }
+        }).toString(2)
+    }
+
+    private fun assetList(state: EditorState, args: JSONObject, app: Context): String {
+        val roots = assetRootMap(state, app)
+        val name = args.optString("root", "project-media")
+        val root = roots[name] ?: error("unknown asset root '$name'; use ${roots.keys.joinToString(", ")}")
+        val start = assetFile(root, args.optString("path", ""))
+        require(start.exists()) { "no such folder: ${args.optString("path")}" }
+        require(start.isDirectory) { "${args.optString("path")} is a file; browse its parent folder" }
+        val recursive = args.optBoolean("recursive", false)
+        val limit = args.optInt("limit", 200).coerceIn(1, 1000)
+        val found = if (recursive) {
+            start.walkTopDown().maxDepth(10).filter { it != start }.take(limit).toList()
+        } else {
+            start.listFiles().orEmpty().sortedWith(compareBy<File>({ !it.isDirectory }, { it.name.lowercase() })).take(limit)
+        }
+        return JSONObject().put("root", name).put("path", start.relativeToOrSelf(root).path.replace('\\', '/'))
+            .put("count", found.size).put("entries", JSONArray().apply {
+                for (file in found) put(JSONObject().put("name", file.name)
+                    .put("path", file.relativeToOrSelf(root).path.replace('\\', '/'))
+                    .put("directory", file.isDirectory).put("sizeBytes", if (file.isFile) file.length() else 0L)
+                    .put("modified", file.lastModified()).put("extension", file.extension.lowercase()))
+            }).toString(2)
+    }
+
+    private fun assetImport(state: EditorState, args: JSONObject, context: Context?): String {
+        val app = context ?: McpBridge.context() ?: error("No editor context available")
+        val name = args.optString("root", "project-media")
+        require(name == "project-media" || name == "ai") { "asset.import can write to project-media or ai" }
+        val root = assetRootMap(state, app)[name] ?: error("no asset root $name")
+        root.mkdirs()
+        val media = materialize(app, args.getString("uri"))
+        try {
+            val wanted = args.optString("name", "").trim().ifBlank { media.name }
+            val clean = wanted.replace(Regex("[\\\\/:*?\"<>|\\u0000-\\u001F]"), "_").trim().take(120)
+                .ifBlank { "asset-${System.currentTimeMillis()}" }
+            val target = assetFile(root, clean)
+            require(!target.exists() || args.optBoolean("overwrite", false)) { "$clean already exists in $name" }
+            val source = media.temp ?: media.uri.path?.let(::File)
+            require(source != null && source.isFile) { "cannot read ${media.name}" }
+            source.inputStream().buffered().use { input -> target.outputStream().buffered().use { output -> input.copyTo(output) } }
+            return JSONObject().put("root", name).put("path", target.relativeTo(root).path.replace('\\', '/'))
+                .put("uri", Uri.fromFile(target).toString()).put("sizeBytes", target.length())
+                .put("url", "file://${target.absolutePath}").toString(2)
+        } finally {
+            media.temp?.delete()
+        }
+    }
+
+    private fun assetRemove(state: EditorState, args: JSONObject, app: Context): String {
+        val roots = assetRootMap(state, app)
+        val name = args.getString("root")
+        val root = roots[name] ?: error("unknown asset root '$name'")
+        val target = assetFile(root, args.getString("path"))
+        require(target.isFile) { "not a file: ${args.getString("path")}" }
+        if (name == "project-media") {
+            val fileUri = Uri.fromFile(target).toString()
+            val used = state.project.node.mediaUris().any { it == fileUri || it.contains(target.absolutePath) }
+            require(!used) { "that file is used by the open project; remove the layer or replace the media first" }
+        }
+        val size = target.length()
+        require(target.delete()) { "could not delete ${target.name}" }
+        return "deleted ${target.name} ($size bytes)"
+    }
+
+    private fun assetFile(root: File, path: String): File {
+        val base = root.canonicalFile
+        val target = File(base, path).canonicalFile
+        require(target == base || target.path.startsWith(base.path + File.separator)) { "path escapes the asset folder" }
+        return target
+    }
+
+    private fun projectInfo(state: EditorState, args: JSONObject): String {
+        val id = args.getString("id")
+        val scene = state.store.load(id) ?: error("no readable project $id")
+        return JSONObject().put("id", id).put("title", scene.title).put("width", scene.width).put("height", scene.height)
+            .put("fps", scene.fps).put("durationMs", scene.totalTime).put("layers", scene.layers.size)
+            .put("effects", scene.layers.sumOf { it.effects.size }).put("media", scene.media.size)
+            .put("isElement", scene.isElement).put("current", id == state.projectId)
+            .put("sizeBytes", runCatching { state.store.text(id)?.length ?: 0 }.getOrDefault(0))
+            .put("versions", state.store.versions.list(id).size)
+            .put("thumbnail", state.store.thumbnailFile(id).takeIf { it.exists() }?.let { "file://${it.absolutePath}" } ?: JSONObject.NULL)
+            .toString(2)
     }
 
     private fun effectAdd(state: EditorState, args: JSONObject, context: Context?): String {

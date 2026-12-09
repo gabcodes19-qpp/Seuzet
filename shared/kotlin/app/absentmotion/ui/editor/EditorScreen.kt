@@ -43,6 +43,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
@@ -131,6 +132,8 @@ fun EditorScreen(state: EditorState, onExit: () -> Unit) {
             Presence(state.fullColor != null) { color?.let { PhoneScreen(onDismiss = { state.endGesture(); state.fullColor = null }, title = stringResource(R.string.color), onConfirm = { state.endGesture(); state.fullColor = null }) { Box(Modifier.fillMaxSize().presence(rise = 16.dp)) { FullColorPicker(state, it) } } } }
             if (state.cameraOpen) EditorCamera(state, scope)
             if (state.mcpOpen) McpPanel(state)
+            AgentActivityCard(state)
+            FontInstallOverlay(state)
             if (state.collabOpen) CollabPanel(state)
             if (state.captionsOpen) CaptionsSheet(state) { state.captionsOpen = false }
             if (state.recordOpen) RecordSheet(state, { state.recordOpen = false })
@@ -543,12 +546,133 @@ private fun MissingMediaCheck(state: EditorState) {
     )
 }
 
+/**
+ * Small always-on-top card shown while the in-app agent or an external MCP
+ * client works. It keeps the current tool, live thought/status and token use
+ * visible without opening the full AI panel.
+ */
+@Composable
+private fun AgentActivityCard(state: EditorState) {
+    if (state.mcpOpen) return
+    var tick by remember { mutableIntStateOf(0) }
+    val visible = app.absentmotion.ai.AgentActivity.visible
+    LaunchedEffect(visible) {
+        while (app.absentmotion.ai.AgentActivity.visible) {
+            tick++
+            kotlinx.coroutines.delay(500)
+        }
+    }
+    val nowTick = tick
+    if (!visible || nowTick < 0) return
+    val activity = app.absentmotion.ai.AgentActivity
+    val mcp = activity.mcpActive > 0
+    Box(Modifier.fillMaxSize().padding(top = 70.dp, end = 12.dp), Alignment.TopEnd) {
+        Column(
+            Modifier.widthIn(max = 288.dp).clip(RoundedCornerShape(13.dp)).background(Color(0xF21A2027))
+                .clickable { state.mcpOpen = true }.padding(horizontal = 12.dp, vertical = 10.dp),
+        ) {
+            androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(7.dp).clip(androidx.compose.foundation.shape.CircleShape).background(if (mcp) Color(0xFF7FD1FF) else Am.Accent))
+                Text(
+                    if (mcp) "MCP AGENT" else "AI WORKING",
+                    Modifier.padding(start = 7.dp).weight(1f), color = if (mcp) Color(0xFF9FDFFF) else Am.Accent,
+                    fontSize = 9.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                )
+                if (activity.totalTokens > 0) Text(
+                    "${activity.totalTokens} tok", color = Am.OnDarkDim, fontSize = 8.sp,
+                    fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                )
+            }
+            Text(
+                activity.action.ifBlank { if (mcp) "Running a tool…" else "Thinking…" },
+                Modifier.padding(top = 5.dp), color = Am.OnDark, fontSize = 12.sp,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, maxLines = 2,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            )
+            val body = activity.thinking.ifBlank { activity.detail }
+            if (body.isNotBlank()) Text(
+                body, Modifier.padding(top = 3.dp), color = Am.OnDarkDim, fontSize = 9.sp, lineHeight = 13.sp,
+                maxLines = 3, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            )
+            val usage = activity.tokenSummary()
+            if (usage.isNotBlank()) Text(
+                usage, Modifier.padding(top = 6.dp), color = Color(0xFF9DB2C7), fontSize = 8.sp,
+                fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+            )
+            if (activity.rounds > 1 || activity.mcpCalls > 0) Text(
+                "step ${activity.rounds.coerceAtLeast(1)}" + if (activity.mcpCalls > 0) " · ${activity.mcpCalls} MCP call(s)" else "",
+                Modifier.padding(top = 2.dp), color = Am.Caption, fontSize = 8.sp,
+            )
+        }
+    }
+}
+
+/**
+ * Blocking progress screen for the two font stages. Downloads happen off the
+ * main thread; applying waits until the engine has rebuilt the text layout, so
+ * the user never sees a half-applied project or gets a stale fallback face.
+ */
+@Composable
+private fun FontInstallOverlay(state: EditorState) {
+    val busy = state.fontsDownloading || state.fontsApplying
+    val failure = state.fontsDownloadError?.takeIf { it.isNotBlank() }
+    if (!busy && failure == null) return
+    Box(
+        Modifier.fillMaxSize().background(Color(0xE6101317))
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) awaitPointerEvent().changes.forEach { it.consume() }
+                }
+            },
+        Alignment.Center,
+    ) {
+        Column(Modifier.widthIn(max = 340.dp).padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            if (busy) androidx.compose.material3.CircularProgressIndicator(
+                color = Am.Accent, trackColor = Am.Button, strokeWidth = 2.5.dp,
+                modifier = Modifier.size(46.dp),
+            ) else Text("!", color = Color(0xFFFFB4A8), fontSize = 30.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+            Text(
+                when {
+                    state.fontsApplying -> stringResource(R.string.fonts_applying_title)
+                    state.fontsDownloading -> stringResource(R.string.fonts_downloading_title)
+                    else -> stringResource(R.string.fonts_failed_title)
+                },
+                Modifier.padding(top = 18.dp), color = Am.OnDark, fontSize = 17.sp,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
+            Text(
+                when {
+                    state.fontsApplying -> stringResource(R.string.fonts_applying_body)
+                    state.fontsDownloading -> stringResource(R.string.fonts_downloading_body)
+                    else -> failure.orEmpty()
+                },
+                Modifier.padding(top = 8.dp), color = if (busy) Am.OnDarkDim else Color(0xFFFFB4A8), fontSize = 12.sp, lineHeight = 17.sp,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
+            if (state.fontsDownloading && state.fontsDownloadTotal > 0) {
+                Text(
+                    "${state.fontsDownloadDone} / ${state.fontsDownloadTotal}",
+                    Modifier.padding(top = 14.dp), color = Am.Accent, fontSize = 11.sp,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                )
+            }
+            if (!busy) DialogPill(stringResource(R.string.fonts_failed_close), Modifier.padding(top = 20.dp), primary = true) {
+                state.fontsDownloadError = null
+            }
+        }
+    }
+}
+
 @Composable
 private fun FontDownloadCheck(state: EditorState) {
     val missing = state.missingFontsAsk
     if (missing.isEmpty()) return
     var always by remember { mutableStateOf(false) }
-    val names = missing.map { FontName.parse(it).family.substringBeforeLast('.').ifBlank { it } }.distinct()
+    val library = state.engine.fonts
+    val names = missing.map { raw ->
+        val family = (library?.effectiveName(raw) ?: FontName.parse(raw)).family
+        family.substringBeforeLast('.').ifBlank { raw }
+    }.distinct()
     val links = androidx.compose.ui.platform.LocalUriHandler.current
     androidx.compose.material3.AlertDialog(
         onDismissRequest = { state.missingFontsAsk = emptyList() },

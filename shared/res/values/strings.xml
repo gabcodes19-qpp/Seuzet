@@ -2350,6 +2350,12 @@
     <string name="keep_err_incomplete">Only %2$s of %3$s bytes of %1$s were copied</string>
     <string name="keep_err_cannot_keep">Could not keep %1$s</string>
     <string name="font_err_unavailable">This font is not available</string>
+    <string name="fonts_downloading_title">Downloading fonts… please wait</string>
+    <string name="fonts_downloading_body">Seuzet is fetching the missing fonts for this project. Keep the app open until they finish.</string>
+    <string name="fonts_applying_title">Applying font… please wait</string>
+    <string name="fonts_applying_body">The downloaded fonts are being rebuilt into the project. The preview appears as soon as every text layer is ready.</string>
+    <string name="fonts_failed_title">Some fonts could not be installed</string>
+    <string name="fonts_failed_close">Close</string>
     <string name="fonts_downloading_toast">Downloading missing fonts…</string>
     <string name="fonts_installed_toast">Downloaded %1$d missing font(s)</string>
     <string name="fonts_still_missing_toast">Some fonts could not be downloaded: %1$s</string>

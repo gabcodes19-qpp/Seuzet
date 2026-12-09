@@ -56,6 +56,9 @@ class FontLibrary(context: Context) {
     private val fontRevision = MutableStateFlow(0L)
     val revision = fontRevision.asStateFlow()
     private val failed = ConcurrentHashMap<String, Long>()
+    /** Last human-readable download/apply failure, shown by the editor overlay. */
+    @Volatile var lastError: String? = null
+        private set
     private fun read(key: String): List<String> = runCatching {
         val array = JSONArray(prefs.getString(key, "[]"))
         List(array.length()) { array.getString(it) }
@@ -461,32 +464,83 @@ class FontLibrary(context: Context) {
                 val css = styleCss(googleFont) ?: localFile(name)?.let { return@withLock it }
                     ?: googleFonts().firstOrNull { GoogleFonts.key(it.family) == GoogleFonts.key(googleFont.family) }?.nearest(googleFont.weight, googleFont.italic)?.takeIf { it != googleFont }?.let(::styleCss)
                     ?: error(AppText.get(R.string.font_err_unavailable))
-                val fontUrl = Regex("url\\((https://fonts\\.gstatic\\.com/[^)]+)\\)").find(css)?.groupValues?.get(1) ?: error(AppText.get(R.string.font_err_unavailable))
+                val fontUrl = latinFontUrl(css) ?: error(AppText.get(R.string.font_err_unavailable))
                 val temporary = File.createTempFile("download-", ".font", cache)
                 try {
                     request(fontUrl) { input -> temporary.outputStream().use { copyLimited(input, it) } }
+                    // Google usually serves TTF for our desktop-like user
+                    // agent, but some families/CDN edges answer with WOFF or
+                    // WOFF2. Unwrap those instead of failing validation.
+                    val header = ByteArray(4)
+                    tempHeader(temporary, header)
+                    when (fontKind(header)) {
+                        FontKind.Woff -> temporary.writeBytes(woffToSfnt(temporary.readBytes()))
+                        FontKind.Woff2 -> temporary.writeBytes(woff2ToSfnt(temporary.readBytes()))
+                        else -> Unit
+                    }
                     checkFont(temporary)
                     val destination = cachedFile(cachedName)
                     check(temporary.renameTo(destination))
+                    lastError = null
                     fontRevision.update { it + 1 }
                     destination
                 } finally { temporary.delete() }
-            }.onSuccess { failed.remove(name) }.getOrElse { if (it is app.absentmotion.platform.MobileDataRefused) mobileRefused = true; failed[name] = System.currentTimeMillis(); null }
+            }.onSuccess { failed.remove(name) }.getOrElse { failure ->
+                if (failure is app.absentmotion.platform.MobileDataRefused) mobileRefused = true
+                lastError = buildString {
+                    append(googleFont.family)
+                    failure.message?.takeIf { it.isNotBlank() && it != "null" }?.let { append(": ").append(it.take(160)) }
+                }
+                failed[name] = System.currentTimeMillis()
+                null
+            }
         }
     }
     @Volatile private var mobileRefused = false
     private fun styleCss(font: FontName): String? = runCatching {
         request("https://fonts.googleapis.com/css2?family=${Uri.encode(font.family)}:ital,wght@${if (font.italic) 1 else 0},${font.weight}") { it.reader().readText() }
     }.getOrElse { if (it is app.absentmotion.platform.MobileDataRefused) throw it else null }
+
+    /**
+     * A css2 response contains one @font-face per unicode subset. Taking the
+     * first URL can download a Cyrillic/Devanagari-only slice that has no
+     * Latin glyphs. Prefer the Latin block (the one whose unicode-range covers
+     * U+0000-00FF), and fall back to the last text block.
+     */
+    private fun latinFontUrl(css: String): String? {
+        val blocks = css.split("@font-face").drop(1)
+        val latin = blocks.firstOrNull { "U+0000-00FF" in it || "U+0000-00ff" in it }
+            ?: blocks.firstOrNull { Regex("""/\*\s*latin\s*\*/""", RegexOption.IGNORE_CASE).containsMatchIn(it) }
+            ?: blocks.lastOrNull()
+        val source = latin ?: css
+        return Regex("""url\((https://fonts\.gstatic\.com/[^)]+)\)""").find(source)?.groupValues?.get(1)
+            ?: Regex("""url\((https://[^)]+)\)""").find(source)?.groupValues?.get(1)
+    }
+
+    private fun tempHeader(file: File, header: ByteArray) {
+        file.inputStream().use { input ->
+            var at = 0
+            while (at < header.size) {
+                val count = input.read(header, at, header.size - at)
+                if (count < 0) break
+                at += count
+            }
+        }
+    }
+
     suspend fun missing(scene: Scene): List<String> =
         scene.fontNames().filter { resolve(it, download = false) == null }
 
-    suspend fun fetchMissing(scene: Scene, again: (suspend () -> Boolean)? = null): List<String> {
+    suspend fun fetchMissing(scene: Scene, again: (suspend () -> Boolean)? = null, force: Boolean = false): List<String> {
         val names = scene.fontNames()
         // Only fonts that can be matched to a Google family are worth a
         // network retry. Imported names with no match stay missing and are
         // reported straight away instead of making the user wait.
         val downloadable = names.filter { effectiveName(it).source != "imported" }
+        if (force) {
+            lastError = null
+            downloadable.forEach { failed.remove(it) }
+        }
         val failedNow = downloadable.filter { resolve(it, download = true) == null }
         if (failedNow.isNotEmpty() && again?.invoke() == true) {
             failedNow.forEach { failed.remove(it) }

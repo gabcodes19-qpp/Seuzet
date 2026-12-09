@@ -650,7 +650,15 @@ class EngineThread(private val background: Int, context: Context? = null, privat
         engine().setPicture(uri, buffer, layerId, opaque).also { pictureRevision.update { it + 1 }; renderNow() }
     }
 
+    @Volatile private var lastRequestedView: PreviewView? = null
+
     fun setView(view: PreviewView): Long {
+        // Compose can re-emit the same playhead/frame many times per second.
+        // Re-rendering an unchanged view burns GPU time that busy scenes need,
+        // especially while paused. Keep the latest serial so callers still get
+        // a valid hand-off token.
+        if (view == lastRequestedView) return viewSerial.get()
+        lastRequestedView = view
         requestedView = view
         synchronized(shown) { shown.lastOrNull()?.view = view }
         mediaScene?.let { videos?.update(it, view.timeMs, playing) }
@@ -661,7 +669,20 @@ class EngineThread(private val background: Int, context: Context? = null, privat
         return serial
     }
 
+    /**
+     * Rebuild the scene on the engine thread right away. Used after a font
+     * install so the caller can hold the "applying font" screen until the new
+     * face is actually in the render pipeline.
+     */
+    suspend fun reapplyScene(document: Scene) = withContext(dispatcher) {
+        if (closed) return@withContext
+        pendingScene.set(document)
+        applyPending()
+        renderNow()
+    }
+
     fun restart() {
+        lastRequestedView = null
         handler.post {
             if (closed) return@post
             simulateGpuLoss = true

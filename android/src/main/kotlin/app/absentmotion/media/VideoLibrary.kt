@@ -97,7 +97,11 @@ class VideoLibrary(context: Context, private val engine: EngineThread) {
     fun update(scene: Scene, timeMs: Int, playing: Boolean = false) {
         if (closed) return
         val next = Request(scene, timeMs, playing, warm = true)
-        if (latest == next) return
+        // Compare identity instead of the data class: Request equality would
+        // deep-compare the whole XML tree on every playback frame.
+        val current = latest
+        if (current != null && current.scene.node === scene.node && current.timeMs == timeMs &&
+            current.playing == playing && current.warm) return
         latest = next
         if (!paused) requests.trySend(next)
     }

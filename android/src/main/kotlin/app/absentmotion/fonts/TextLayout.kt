@@ -8,10 +8,10 @@ import android.text.StaticLayout
 import android.text.TextPaint
 import app.absentmotion.model.*
 
-private class PreparedScene(val source: XmlNode, val texts: List<XmlNode>, val out: XmlNode)
+private class PreparedScene(val source: XmlNode, val texts: List<XmlNode>, val out: XmlNode, val revision: Long)
 
 private data class TextInput(val node: XmlNode, val letterSpacing: Float, val lineSpacing: Float, val weight: Int?, val variation: String?, val face: Typeface,
-                             val file: String?, val index: Int, val emoji: String?, val flags: String?, val locales: LocaleList)
+                             val file: String?, val index: Int, val emoji: String?, val flags: String?, val locales: LocaleList, val revision: Long)
 
 @Volatile private var lastPrepared: PreparedScene? = null
 
@@ -24,18 +24,22 @@ fun FontLibrary.prepareText(xml: String, timeMs: Int = 0): String =
 
 internal fun FontLibrary.prepareText(scene: Scene, timeMs: Int): XmlNode {
     if (!hasText(scene.node)) return scene.node
-    val last = lastPrepared?.takeIf { it.source === scene.node }
+    // A downloaded/imported font bumps the library revision. The prepared
+    // scene must be rebuilt even though the scene and text node identities are
+    // unchanged, otherwise a stale layout keeps pointing at the fallback face.
+    val revision = revision.value
+    val last = lastPrepared?.takeIf { it.source === scene.node && it.revision == revision }
     val texts = ArrayList<XmlNode>()
-    val node = prepareText(scene.node, scene.fps, timeMs, texts)
+    val node = prepareText(scene.node, scene.fps, timeMs, texts, revision)
     if (last != null && last.texts.size == texts.size && texts.indices.all { last.texts[it] === texts[it] }) return last.out
-    return node.also { lastPrepared = PreparedScene(scene.node, texts, it) }
+    return node.also { lastPrepared = PreparedScene(scene.node, texts, it, revision) }
 }
 
 private const val UNWRAPPED = 1 shl 24
 
 private fun hasText(scene: XmlNode): Boolean = scene.children.any { it.name == "text" || it.child("scene")?.let(::hasText) == true }
 
-private fun FontLibrary.prepareText(scene: XmlNode, fps: Int, timeMs: Int, texts: MutableList<XmlNode>): XmlNode {
+private fun FontLibrary.prepareText(scene: XmlNode, fps: Int, timeMs: Int, texts: MutableList<XmlNode>, revision: Long): XmlNode {
     val emoji = emojiFile()?.absolutePath
     val flags = emojiFile(flags = true)?.absolutePath
     val locales = LocaleList.getDefault()
@@ -50,7 +54,7 @@ private fun FontLibrary.prepareText(scene: XmlNode, fps: Int, timeMs: Int, texts
         val (found, index) = files.getOrPut(layer.font) { renderFile(layer.font) to fontIndex(layer.font) }
         val file = found?.takeUnless { weight == null && variation == null && it.path.startsWith("/system/") && systemFamily(layer.font) != null }?.absolutePath
         val input = TextInput(node, layer.textSpacing("letterspacing", 0f), layer.textSpacing("linespacing", 1f), weight, variation, face, file,
-            index, emoji, flags, locales)
+            index, emoji, flags, locales, revision)
         (synchronized(preparedTexts) { preparedTexts[input] } ?: layoutText(input, layer).also { synchronized(preparedTexts) { preparedTexts[input] = it } })
             .also(texts::add)
     }

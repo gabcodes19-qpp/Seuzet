@@ -735,35 +735,46 @@ class MainActivity : ComponentActivity() {
         val library = engine.fonts ?: return
         if (always) state.settings.missingFontsChoice = "always"
         state.missingFontsAsk = emptyList()
-        if (state.fontsDownloading) return
+        if (state.fontsDownloading || state.fontsApplying) return
         state.fontsDownloading = true
-        Toast.makeText(this, getString(R.string.fonts_downloading_toast), Toast.LENGTH_SHORT).show()
-        lifecycleScope.launch(Dispatchers.IO) {
-            val before = library.missing(state.project)
-            val remaining = library.fetchMissing(state.project) {
-                kotlinx.coroutines.delay(30_000)
-                while (editor === state && Updater.online(this@MainActivity) == false) kotlinx.coroutines.delay(5_000)
-                editor === state
+        state.fontsApplying = false
+        state.fontsDownloadError = null
+        state.fontsDownloadDone = 0
+        state.fontsDownloadTotal = 0
+        lifecycleScope.launch {
+            val before = withContext(Dispatchers.IO) { library.missing(state.project) }
+            if (editor !== state) return@launch
+            state.fontsDownloadTotal = before.size
+            val remaining = withContext(Dispatchers.IO) {
+                library.fetchMissing(state.project, again = {
+                    kotlinx.coroutines.delay(30_000)
+                    while (editor === state && Updater.online(this@MainActivity) == false) kotlinx.coroutines.delay(5_000)
+                    editor === state
+                }, force = true)
             }
             if (editor !== state) return@launch
+            state.fontsDownloadDone = (before.size - remaining.size).coerceAtLeast(0)
             if (remaining.size != before.size) {
-                withContext(Dispatchers.Main) {
-                    if (editor === state) {
-                        PreviewCache.forget()
-                        state.engine.setScene(state.project)
-                    }
-                }
-            }
-            withContext(Dispatchers.Main) {
-                if (editor !== state) return@withContext
+                // Keep the blocking "applying" stage up until the engine has
+                // actually rebuilt the text layout with the new font files.
                 state.fontsDownloading = false
-                val message = if (remaining.isEmpty()) {
-                    getString(R.string.fonts_installed_toast, before.size)
-                } else {
-                    getString(R.string.fonts_still_missing_toast, remaining.joinToString(", ").take(160))
-                }
-                Toast.makeText(this@MainActivity, message, Toast.LENGTH_LONG).show()
+                state.fontsApplying = true
+                PreviewCache.forget()
+                withContext(Dispatchers.Default) { state.engine.reapplyScene(state.project) }
             }
+            if (editor !== state) return@launch
+            state.fontsDownloading = false
+            state.fontsApplying = false
+            state.fontsDownloadError = when {
+                remaining.isEmpty() -> null
+                else -> library.lastError ?: remaining.joinToString(", ").take(240)
+            }
+            val message = if (remaining.isEmpty()) {
+                getString(R.string.fonts_installed_toast, before.size)
+            } else {
+                getString(R.string.fonts_still_missing_toast, remaining.joinToString(", ").take(160))
+            }
+            Toast.makeText(this@MainActivity, message, Toast.LENGTH_LONG).show()
         }
     }
 
@@ -889,6 +900,7 @@ class MainActivity : ComponentActivity() {
         val state = EditorState(id, scene, store, engine, settings, saver)
         editor = state
         installFonts(state)
+        state.openProject = { id -> switchProject(state, id) }
         CrashLogs.opened(scene)
         deferPostOpenChecks(scene, id, state)
         return state
@@ -988,6 +1000,28 @@ class MainActivity : ComponentActivity() {
                 state != null && editor === state -> openNow(id)
                 else -> Toast.makeText(this@MainActivity, getString(R.string.home_version_restored), Toast.LENGTH_SHORT).show()
             }
+        }
+    }
+
+    /** Flushes and closes the current editor, then opens another library project (also used to reload). */
+    private fun switchProject(from: EditorState, id: String) {
+        if (editor !== from || opening || openingProject || closingEditor) return
+        if (!store.exists(id)) {
+            Toast.makeText(this, getString(R.string.home_create_project_failed), Toast.LENGTH_SHORT).show()
+            return
+        }
+        lifecycleScope.launch {
+            from.playing = false
+            from.commitTyping()
+            from.endGesture()
+            withContext(Dispatchers.IO) { runCatching { from.saver.flush().get() } }
+            if (editor !== from) return@launch
+            app.absentmotion.editor.PreviewCache.remove()
+            MultiSelect.clear()
+            app.absentmotion.ai.McpBridge.detach(from)
+            editor = null
+            engine.still = null
+            open(id)
         }
     }
 

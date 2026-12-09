@@ -288,7 +288,14 @@ class EditorState(
     /** Fonts the open project uses that are not on this phone yet. */
     var missingFontsAsk by mutableStateOf<List<String>>(emptyList())
     var fontsDownloading by mutableStateOf(false)
+    var fontsApplying by mutableStateOf(false)
+    var fontsDownloadTotal by mutableIntStateOf(0)
+    var fontsDownloadDone by mutableIntStateOf(0)
+    var fontsDownloadError by mutableStateOf<String?>(null)
     var downloadFonts: ((Boolean) -> Unit)? = null
+
+    /** Set by the activity so MCP/AI tools can switch or reload library projects. */
+    var openProject: ((String) -> Unit)? = null
 
     var drawing by mutableStateOf<DrawingMode?>(null)
     var pluginOpen by mutableStateOf(false)
