@@ -57,7 +57,7 @@ object AiAgent {
     fun cancel() {
         job?.cancel()
         job = null
-        AgentActivity.setAction("Stopped")
+        AgentActivity.updateAction("Stopped")
         AgentActivity.finish()
         ui { busy = false; status = "Stopped" }
     }
@@ -88,7 +88,7 @@ object AiAgent {
             runCatching {
                 val name = uri.lastPathSegment?.substringAfterLast('/').orEmpty().ifBlank { "reference.mp4" }
                 val uploaded = GeminiClient.uploadVideo(context.applicationContext, key, uri, name)
-                AgentActivity.setAction("Studying the reference video…")
+                AgentActivity.updateAction("Studying the reference video…")
                 ui { status = "Studying the reference video…" }
                 turn(context.applicationContext, state, key, referencePrompt, uploaded)
             }.onFailure { failure ->
@@ -136,14 +136,14 @@ object AiAgent {
         var finalText = false
         for (round in 0 until 14) {
             AgentActivity.nextRound()
-            AgentActivity.setAction(if (round == 0) "Thinking…" else "Continuing…")
+            AgentActivity.updateAction(if (round == 0) "Thinking…" else "Continuing…")
             ui { status = if (round == 0) "Thinking…" else "Continuing…" }
             val reply = GeminiClient.generate(
                 key, state.settings.geminiModel, contents, geminiTools(), system,
                 provider = state.settings.agentProvider,
                 baseUrl = state.settings.agentBaseUrl,
                 onUpdate = { live, thought ->
-                    if (thought) AgentActivity.showThinking(live) else if (live.isNotBlank()) AgentActivity.setAction("Writing…", live)
+                    if (thought) AgentActivity.showThinking(live) else if (live.isNotBlank()) AgentActivity.updateAction("Writing…", live)
                 },
             )
             AgentActivity.addUsage(reply.usage)
@@ -164,7 +164,7 @@ object AiAgent {
             finalText = false
             val responses = JSONArray()
             for (call in reply.calls) {
-                AgentActivity.setAction("Using ${call.name}", call.args.toString().take(240))
+                AgentActivity.updateAction("Using ${call.name}", call.args.toString().take(240))
                 ui { status = "Using ${call.name}…" }
                 val result = runCatching { McpTools.call(call.name, call.args, context) }
                     .getOrElse { "ERROR: ${it.message ?: it.javaClass.simpleName}" }

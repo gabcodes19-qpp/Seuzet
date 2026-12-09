@@ -56,7 +56,7 @@ object AgentActivity {
         visibleUntil = Long.MAX_VALUE
     }
 
-    fun setAction(action: String, detail: String = "") {
+    fun updateAction(action: String, detail: String = "") {
         this.action = action
         this.detail = detail.take(240)
     }
