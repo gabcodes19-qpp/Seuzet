@@ -21,7 +21,7 @@ class AppSettings(private val context: Context) {
     private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
     val demoModeShown = context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0
 
-    private var adaptivePreviewState by mutableStateOf(prefs.getBoolean("adaptivePreview", true))
+    private var missingFontsState by mutableStateOf(prefs.getString("missingFonts", "ask") ?: "ask")
     private var previewQualityState by mutableStateOf(PreviewQuality.chosen(prefs.getString("previewQuality", null), prefs.getBoolean("lowQualityPreview", false)))
     private var defaultLayerDurationState by mutableIntStateOf(prefs.getInt("defaultLayerDuration", 2))
     private var sortByState by mutableStateOf(prefs.getString("sortBy", "date")!!)
@@ -126,14 +126,18 @@ class AppSettings(private val context: Context) {
             app.absentmotion.media.VideoProxies.settingChanged()
         }
 
-    val quickerWhileMoving: Boolean get() = previewQualityState == null && lighterPreview
-
-    var adaptivePreview: Boolean
-        get() = adaptivePreviewState
-        set(value) { adaptivePreviewState = value; prefs.edit().putBoolean("adaptivePreview", value).apply() }
+    /** "ask" (prompt on open) or "always" (download missing fonts without asking). */
+    var missingFontsChoice: String
+        get() = missingFontsState
+        set(value) {
+            missingFontsState = value
+            prefs.edit().putString("missingFonts", value).apply()
+        }
 
     var previewQuality: PreviewQuality
-        get() = previewQualityState ?: if (lighterPreview) PreviewQuality.Half else PreviewQuality.Full
+        // Resolution is never reduced behind the user's back. Lighter preview
+        // only affects proxies and effect quality; Full stays sharp.
+        get() = previewQualityState ?: PreviewQuality.Full
         set(value) { previewQualityState = value; prefs.edit().putString("previewQuality", value.name).apply() }
 
     var defaultLayerDuration: Int

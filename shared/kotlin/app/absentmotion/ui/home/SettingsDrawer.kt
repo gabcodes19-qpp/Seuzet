@@ -1345,6 +1345,9 @@ private fun FontRow(settings: AppSettings) {
             for (font in fonts) ThemeItem(fontLabel(font), font.xml == current) { choose(font.xml) }
         }
     }
+    SwitchRow(stringResource(R.string.fonts_always_download), settings.missingFontsChoice == "always", enabled = true) {
+        settings.missingFontsChoice = if (it) "always" else "ask"
+    }
 }
 
 private fun fontLabel(font: app.absentmotion.fonts.FontName): String = if (font.source == "imported") font.label else font.family

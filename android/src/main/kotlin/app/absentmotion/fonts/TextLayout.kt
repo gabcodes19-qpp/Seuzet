@@ -58,7 +58,7 @@ private fun FontLibrary.prepareText(scene: XmlNode, fps: Int, timeMs: Int, texts
 
 private fun FontLibrary.layoutText(input: TextInput, layer: Layer): XmlNode {
     val node = input.node
-    val name = FontName.parse(layer.font)
+    val name = effectiveName(layer.font)
     val weight = input.weight
     val paint = TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
         textSize = layer.textSize.coerceAtLeast(0.01f) * 3f

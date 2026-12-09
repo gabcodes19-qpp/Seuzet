@@ -285,6 +285,11 @@ class EditorState(
     var sourcePick by mutableStateOf<SourcePick?>(null)
     var missingMedia by mutableStateOf<Set<String>>(emptySet())
 
+    /** Fonts the open project uses that are not on this phone yet. */
+    var missingFontsAsk by mutableStateOf<List<String>>(emptyList())
+    var fontsDownloading by mutableStateOf(false)
+    var downloadFonts: ((Boolean) -> Unit)? = null
+
     var drawing by mutableStateOf<DrawingMode?>(null)
     var pluginOpen by mutableStateOf(false)
     var puppetOpen by mutableStateOf(false)

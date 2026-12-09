@@ -709,7 +709,7 @@ class MainActivity : ComponentActivity() {
             if (reports.isNotEmpty() && !quiet && homeBatch == null) imported = if (fromLink) imported + reports else reports
             var drawn = false
             for (report in reports) if (!report.template) {
-                val scene = withContext(Dispatchers.IO) { store.load(report.id)?.also { engine.fonts?.fetchMissing(it) } } ?: continue
+                val scene = withContext(Dispatchers.IO) { store.load(report.id) } ?: continue
                 drawn = saveThumbnail(scene, scene.totalTime / 2, report.id) || drawn
             }
             if (drawn) projectsChanged++
@@ -719,6 +719,24 @@ class MainActivity : ComponentActivity() {
 
     private fun installFonts(state: EditorState) {
         val library = engine.fonts ?: return
+        state.downloadFonts = { always -> downloadMissingFonts(state, always) }
+        lifecycleScope.launch(Dispatchers.IO) {
+            val missing = library.missing(state.project)
+            if (missing.isEmpty() || editor !== state) return@launch
+            withContext(Dispatchers.Main) {
+                if (editor !== state) return@withContext
+                if (state.settings.missingFontsChoice == "always") downloadMissingFonts(state, false)
+                else state.missingFontsAsk = missing
+            }
+        }
+    }
+
+    private fun downloadMissingFonts(state: EditorState, always: Boolean) {
+        val library = engine.fonts ?: return
+        if (always) state.settings.missingFontsChoice = "always"
+        state.missingFontsAsk = emptyList()
+        if (state.fontsDownloading) return
+        state.fontsDownloading = true
         lifecycleScope.launch(Dispatchers.IO) {
             val before = library.missing(state.project)
             val remaining = library.fetchMissing(state.project) {
@@ -726,7 +744,7 @@ class MainActivity : ComponentActivity() {
                 while (editor === state && Updater.online(this@MainActivity) == false) kotlinx.coroutines.delay(5_000)
                 editor === state
             }
-            if (before.isEmpty() || editor !== state) return@launch
+            if (editor !== state) return@launch
             if (remaining.size != before.size) {
                 withContext(Dispatchers.Main) {
                     if (editor === state) {
@@ -737,6 +755,7 @@ class MainActivity : ComponentActivity() {
             }
             withContext(Dispatchers.Main) {
                 if (editor !== state) return@withContext
+                state.fontsDownloading = false
                 val message = if (remaining.isEmpty()) {
                     getString(R.string.fonts_installed_toast, before.size)
                 } else {

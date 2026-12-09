@@ -18,6 +18,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -47,6 +48,9 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.style.TextDecoration
+import app.absentmotion.fonts.FontName
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -83,6 +87,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import kotlinx.coroutines.launch
 import androidx.compose.ui.platform.LocalContext
 import app.absentmotion.ui.home.DialogPill
+import app.absentmotion.ui.home.SwitchRow
 
 internal val LocalEditorScope = staticCompositionLocalOf<CoroutineScope> { error("outside the editor") }
 
@@ -195,6 +200,7 @@ private fun EditorBody(state: EditorState, onExit: () -> Unit) {
         )
     }
     MissingMediaCheck(state)
+    FontDownloadCheck(state)
     if (deskLayout) {
         if (app.absentmotion.platform.PlatformFeatures.desktop) DeskWorkspace(state, onExit, addLibrary)
         else Column(Modifier.fillMaxSize().background(Am.TopBar).windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.safeDrawing)) {
@@ -534,6 +540,48 @@ private fun MissingMediaCheck(state: EditorState) {
         title = { Text(stringResource(R.string.export_missing_title), color = Am.OnDark) },
         text = { Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) { Text(stringResource(R.string.editor_missing_media, names.joinToString("\n")), color = Am.OnDark) } },
         confirmButton = { DialogPill(stringResource(R.string.ok)) { names = emptyList() } },
+        containerColor = Am.Field,
+    )
+}
+
+@Composable
+private fun FontDownloadCheck(state: EditorState) {
+    val missing = state.missingFontsAsk
+    if (missing.isEmpty()) return
+    var always by remember { mutableStateOf(false) }
+    val names = missing.map { FontName.parse(it).family.substringBeforeLast('.').ifBlank { it } }.distinct()
+    val links = androidx.compose.ui.platform.LocalUriHandler.current
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = { state.missingFontsAsk = emptyList() },
+        title = { Text(stringResource(R.string.fonts_missing_title), color = Am.OnDark) },
+        text = {
+            Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) {
+                Text(stringResource(R.string.fonts_missing_body, names.joinToString("\n")), color = Am.OnDark)
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    stringResource(R.string.fonts_missing_sources),
+                    Modifier.clickable {
+                        runCatching {
+                            links.openUri("https://www.1001fonts.com/search.html?search=" + java.net.URLEncoder.encode(names.firstOrNull().orEmpty(), "UTF-8"))
+                        }
+                    },
+                    color = Am.OnDarkDim, fontSize = 12.sp, textDecoration = TextDecoration.Underline,
+                )
+                Spacer(Modifier.height(8.dp))
+                SwitchRow(stringResource(R.string.fonts_always_download), always, enabled = true) { always = it }
+            }
+        },
+        confirmButton = {
+            DialogPill(stringResource(R.string.fonts_download)) {
+                state.missingFontsAsk = emptyList()
+                state.downloadFonts?.invoke(always)
+            }
+        },
+        dismissButton = {
+            DialogPill(stringResource(R.string.fonts_not_now), primary = false, editor = true) {
+                state.missingFontsAsk = emptyList()
+            }
+        },
         containerColor = Am.Field,
     )
 }

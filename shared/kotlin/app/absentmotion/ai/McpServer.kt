@@ -572,7 +572,7 @@ object McpServer {
         put(tool("scene.fonts", "List fonts used by the project and whether each one is installed locally.", "{}"))
         put(tool("fonts.install", "Download every missing font used by the project in the background and re-render when they are ready.", "{}"))
         put(tool("project.save", "Save the project to disk immediately and flush pending saves.", "{}"))
-        put(tool("app.settings", "Read playback and preview settings: previewQuality, adaptivePreview, backgroundPreview, fullMotionBlur, useProxies, pixelMode, gridMode, cameraMode, soloMode.", "{}"))
+        put(tool("app.settings", "Read playback and preview settings: previewQuality, backgroundPreview, fullMotionBlur, useProxies, pixelMode, gridMode, cameraMode, soloMode.", "{}"))
         put(tool("app.setting", "Change one playback or preview setting. Names are the same as app.settings.", """{"name":{"type":"string"},"value":{"type":"string"}}""", listOf("name", "value")))
     }
 
@@ -1149,7 +1149,6 @@ internal object McpTools {
         }
         "app.settings" -> McpBridge.onMain { state ->
             JSONObject().put("previewQuality", state.settings.previewQuality.name)
-                .put("adaptivePreview", state.settings.adaptivePreview)
                 .put("backgroundPreview", state.settings.backgroundPreview)
                 .put("fullMotionBlur", state.settings.fullMotionBlur)
                 .put("useProxies", state.settings.useProxies)
@@ -1167,7 +1166,6 @@ internal object McpTools {
             when (name.lowercase()) {
                 "previewquality" -> state.settings.previewQuality = PreviewQuality.entries.firstOrNull { it.name.equals(raw, true) }
                     ?: error("use ${PreviewQuality.entries.joinToString(", ") { it.name }}")
-                "adaptivepreview" -> state.settings.adaptivePreview = flag()
                 "backgroundpreview" -> state.settings.backgroundPreview = flag()
                 "fullmotionblur" -> state.settings.fullMotionBlur = flag()
                 "useproxies" -> state.settings.useProxies = flag()

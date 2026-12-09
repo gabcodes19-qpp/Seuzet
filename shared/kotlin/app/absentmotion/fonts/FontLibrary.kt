@@ -118,6 +118,62 @@ class FontLibrary(context: Context) {
         if (Build.VERSION.SDK_INT >= 29) android.graphics.fonts.SystemFonts.getAvailableFonts().filter { it.file != null }.groupBy { it.file!! } else emptyMap()
     }
     private fun familyKey(value: String) = value.lowercase().filter { it.isLetterOrDigit() }
+    private val styleWords = mapOf(
+        "thin" to 100, "hairline" to 100,
+        "extralight" to 200, "ultralight" to 200,
+        "light" to 300,
+        "regular" to 400, "normal" to 400, "book" to 400,
+        "medium" to 500,
+        "semibold" to 600, "demibold" to 600,
+        "bold" to 700,
+        "extrabold" to 800, "ultrabold" to 800,
+        "black" to 900, "heavy" to 900,
+    )
+    private val junkWords = setOf("wght", "wdth", "slnt", "opsz", "vf", "variablefont", "mt", "std", "psmt")
+
+    /**
+     * Alight stores many text fonts as a bare file name such as
+     * `Poppins-SemiBoldItalic.ttf` or `BebasNeue-Regular`. Google Fonts only
+     * knows the family, so strip the style words before asking for it.
+     */
+    private fun googleGuess(raw: String): FontName? {
+        var text = raw.substringAfterLast('/').substringAfterLast('\\').substringBeforeLast('.').trim()
+        if (text.isEmpty()) return null
+        text = text.replace(Regex("(?<=[a-z0-9])(?=[A-Z])"), " ")
+        val words = text.split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }.toMutableList()
+        var weight = 400
+        var italic = false
+        while (words.size > 1) {
+            val last = words.last().lowercase()
+            val before = words.getOrNull(words.lastIndex - 1)?.lowercase()
+            when {
+                last == "italic" || last == "oblique" -> { italic = true; words.removeAt(words.lastIndex) }
+                last.matches(Regex("[1-9]00")) -> { weight = last.toInt(); words.removeAt(words.lastIndex) }
+                last in junkWords -> words.removeAt(words.lastIndex)
+                last == "bold" && before in setOf("semi", "demi") -> { weight = 600; repeat(2) { words.removeAt(words.lastIndex) } }
+                last == "bold" && before in setOf("extra", "ultra") -> { weight = 800; repeat(2) { words.removeAt(words.lastIndex) } }
+                last == "light" && before in setOf("extra", "ultra") -> { weight = 200; repeat(2) { words.removeAt(words.lastIndex) } }
+                last in styleWords -> { weight = styleWords.getValue(last); words.removeAt(words.lastIndex) }
+                else -> break
+            }
+        }
+        val family = words.joinToString(" ").replace(Regex("\\s+"), " ").trim()
+        if (family.isEmpty()) return null
+        return FontName("googlefonts", family, weight, italic)
+    }
+
+    private val effectiveNames = ConcurrentHashMap<String, FontName>()
+
+    /** The family and style a scene reference really means once its file name is understood. */
+    fun effectiveName(name: String): FontName = effectiveNames.getOrPut(name) {
+        val font = FontName.parse(name)
+        val guessed = googleGuess(font.family) ?: return@getOrPut font
+        if (font.source == "imported") guessed
+        else FontName("googlefonts", guessed.family,
+            if (guessed.weight != 400) guessed.weight else font.weight,
+            guessed.italic || font.italic)
+    }
+
     fun systemFont(name: String): Font? {
         if (Build.VERSION.SDK_INT < 29) return null
         val wanted = FontName.parse(name)
@@ -158,10 +214,22 @@ class FontLibrary(context: Context) {
     }
     fun localFile(name: String): File? {
         val font = FontName.parse(name)
-        if (font.source == "imported") return File(imported, File(font.family).name).takeIf { it.isFile }
+        if (font.source == "imported") {
+            File(imported, File(font.family).name).takeIf { it.isFile }?.let { return it }
+            // Alight packages often name the face after its file. Reuse a
+            // downloaded Google font or a system face with the same family
+            // instead of leaving the text in a fallback forever.
+            val guessed = effectiveName(name)
+            return guessed.takeIf { it.source != "imported" }?.let { localGoogleFile(it) }
+        }
+        return localGoogleFile(effectiveName(name))
+    }
+
+    private fun localGoogleFile(font: FontName): File? {
         bundledAsset(font)?.let { asset -> bundledFile(asset)?.let { return it } }
-        cachedFile(name).takeIf { it.isFile }?.let { return it }
-        if (Build.VERSION.SDK_INT >= 29) systemFont(name)?.file?.takeIf { it.isFile }?.let { return it }
+        cachedFile(font.xml).takeIf { it.isFile }?.let { return it }
+        cachedFile(font.family).takeIf { it.isFile }?.let { return it }
+        if (Build.VERSION.SDK_INT >= 29) systemFont(font.xml)?.file?.takeIf { it.isFile }?.let { return it }
         val base = when (font.family) { "Roboto" -> "Roboto"; "Noto Serif" -> "NotoSerif"; "Droid Sans Mono" -> "DroidSansMono"; else -> return null }
         val variant = when (font.weight) { 100 -> "Thin"; 200, 300 -> "Light"; 500 -> "Medium"; 600, 700 -> "Bold"; 800, 900 -> "Black"; else -> "Regular" }
         val suffix = if (font.italic) { if (variant == "Regular") "Italic" else "${variant}Italic" } else variant
@@ -276,7 +344,7 @@ class FontLibrary(context: Context) {
     fun cachedTypeface(name: String): Typeface? = faces[name]?.second
     fun typefaceFellBack(name: String): Boolean = name in unloaded
     fun typeface(name: String): Typeface {
-        val font = FontName.parse(name)
+        val font = effectiveName(name)
         val file = renderFile(name)
         val stamp = file?.let { it.path + ":" + it.lastModified() }.orEmpty()
         faces[name]?.takeIf { it.first == stamp }?.let { return it.second }
@@ -378,14 +446,18 @@ class FontLibrary(context: Context) {
     private fun checkFont(file: File) = checkNotNull(Typeface.Builder(file).build()) { "Not a font." }
     suspend fun resolve(name: String, download: Boolean = false): File? = withContext(Dispatchers.IO) {
         localFile(name)?.let { return@withContext it }
-        val font = FontName.parse(name)
-        if (!download || font.source == "imported") return@withContext null
-        val googleFont = if (font.source == "googlefonts") font else FontName("googlefonts", font.family, font.weight, font.italic)
-        downloadLocks.getOrPut(name) { Mutex() }.withLock {
+        // A font bundled by Alight can be missing from the package. Guess its
+        // Google family from the file name so it can still be fetched.
+        val font = effectiveName(name)
+        if (font.source == "imported" || !download) return@withContext null
+        val googleFont = font
+        val cachedName = googleFont.xml
+        downloadLocks.getOrPut(cachedName) { Mutex() }.withLock {
             localFile(name)?.let { return@withLock it }
+            localFile(cachedName)?.let { return@withLock it }
             if (System.currentTimeMillis() - (failed[name] ?: 0L) < 60_000) return@withLock null
             runCatching {
-                val css = styleCss(googleFont) ?: renderFile(name)?.let { return@withLock it }
+                val css = styleCss(googleFont) ?: localFile(name)?.let { return@withLock it }
                     ?: googleFonts().firstOrNull { GoogleFonts.key(it.family) == GoogleFonts.key(googleFont.family) }?.nearest(googleFont.weight, googleFont.italic)?.takeIf { it != googleFont }?.let(::styleCss)
                     ?: error(AppText.get(R.string.font_err_unavailable))
                 val fontUrl = Regex("url\\((https://fonts\\.gstatic\\.com/[^)]+)\\)").find(css)?.groupValues?.get(1) ?: error(AppText.get(R.string.font_err_unavailable))
@@ -393,7 +465,7 @@ class FontLibrary(context: Context) {
                 try {
                     request(fontUrl) { input -> temporary.outputStream().use { copyLimited(input, it) } }
                     checkFont(temporary)
-                    val destination = cachedFile(name)
+                    val destination = cachedFile(cachedName)
                     check(temporary.renameTo(destination))
                     fontRevision.update { it + 1 }
                     destination
@@ -406,10 +478,10 @@ class FontLibrary(context: Context) {
         request("https://fonts.googleapis.com/css2?family=${Uri.encode(font.family)}:ital,wght@${if (font.italic) 1 else 0},${font.weight}") { it.reader().readText() }
     }.getOrElse { if (it is app.absentmotion.platform.MobileDataRefused) throw it else null }
     suspend fun missing(scene: Scene): List<String> =
-        scene.fontNames().filter { FontName.parse(it).source != "imported" && resolve(it, download = false) == null }
+        scene.fontNames().filter { resolve(it, download = false) == null }
 
     suspend fun fetchMissing(scene: Scene, again: (suspend () -> Boolean)? = null): List<String> {
-        val missing = scene.fontNames().filter { FontName.parse(it).source != "imported" && resolve(it, download = true) == null }
+        val missing = scene.fontNames().filter { resolve(it, download = true) == null }
         if (missing.isEmpty() || again?.invoke() != true) return missing
         missing.forEach { failed.remove(it) }
         return missing.filter { resolve(it, download = true) == null }
