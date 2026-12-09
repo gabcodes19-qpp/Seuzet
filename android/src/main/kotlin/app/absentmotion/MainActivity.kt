@@ -744,16 +744,20 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             val before = withContext(Dispatchers.IO) { library.missing(state.project) }
             if (editor !== state) return@launch
-            state.fontsDownloadTotal = before.size
+            val downloadable = before.count { library.effectiveName(it).source != "imported" }
+            state.fontsDownloadTotal = downloadable
             val remaining = withContext(Dispatchers.IO) {
                 library.fetchMissing(state.project, again = {
                     kotlinx.coroutines.delay(30_000)
                     while (editor === state && Updater.online(this@MainActivity) == false) kotlinx.coroutines.delay(5_000)
                     editor === state
-                }, force = true)
+                }, force = true) { done, total ->
+                    runOnUiThread { if (editor === state) { state.fontsDownloadDone = done; state.fontsDownloadTotal = total } }
+                }
             }
             if (editor !== state) return@launch
-            state.fontsDownloadDone = (before.size - remaining.size).coerceAtLeast(0)
+            val stillDownloadable = remaining.count { library.effectiveName(it).source != "imported" }
+            state.fontsDownloadDone = (downloadable - stillDownloadable).coerceAtLeast(0)
             if (remaining.size != before.size) {
                 // Keep the blocking "applying" stage up until the engine has
                 // actually rebuilt the text layout with the new font files.

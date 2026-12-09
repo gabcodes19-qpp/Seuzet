@@ -531,7 +531,12 @@ class FontLibrary(context: Context) {
     suspend fun missing(scene: Scene): List<String> =
         scene.fontNames().filter { resolve(it, download = false) == null }
 
-    suspend fun fetchMissing(scene: Scene, again: (suspend () -> Boolean)? = null, force: Boolean = false): List<String> {
+    suspend fun fetchMissing(
+        scene: Scene,
+        again: (suspend () -> Boolean)? = null,
+        force: Boolean = false,
+        onProgress: ((done: Int, total: Int) -> Unit)? = null,
+    ): List<String> {
         val names = scene.fontNames()
         // Only fonts that can be matched to a Google family are worth a
         // network retry. Imported names with no match stay missing and are
@@ -541,10 +546,21 @@ class FontLibrary(context: Context) {
             lastError = null
             downloadable.forEach { failed.remove(it) }
         }
-        val failedNow = downloadable.filter { resolve(it, download = true) == null }
+        var done = 0
+        val failedNow = downloadable.filter {
+            val ok = resolve(it, download = true) != null
+            done++
+            onProgress?.invoke(done, downloadable.size)
+            !ok
+        }
         if (failedNow.isNotEmpty() && again?.invoke() == true) {
             failedNow.forEach { failed.remove(it) }
-            downloadable.forEach { resolve(it, download = true) }
+            done = 0
+            downloadable.forEach {
+                resolve(it, download = true)
+                done++
+                onProgress?.invoke(done, downloadable.size)
+            }
         }
         return names.filter { resolve(it, download = false) == null }
     }

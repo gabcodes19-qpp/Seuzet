@@ -37,6 +37,7 @@ import app.absentmotion.editor.ungroupSelected
 import app.absentmotion.editor.expressionText
 import app.absentmotion.editor.keepCopy
 import app.absentmotion.library.AppSettings
+import app.absentmotion.library.PresetStore
 import app.absentmotion.library.PreviewQuality
 import app.absentmotion.editor.chosenLayers
 import app.absentmotion.effects.EffectCatalog
@@ -1266,7 +1267,7 @@ internal object McpTools {
         "library.presets" -> McpBridge.onMain {
             val app = context ?: McpBridge.context() ?: error("No editor context available")
             JSONArray().apply {
-                for (preset in app.absentmotion.library.PresetStore(app).list()) put(JSONObject()
+                for (preset in PresetStore(app).list()) put(JSONObject()
                     .put("id", preset.id).put("title", preset.scene.title)
                     .put("width", preset.scene.width).put("height", preset.scene.height)
                     .put("durationMs", preset.scene.totalTime).put("layers", preset.scene.layers.size)
