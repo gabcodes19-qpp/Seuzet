@@ -2350,6 +2350,7 @@
     <string name="keep_err_incomplete">Only %2$s of %3$s bytes of %1$s were copied</string>
     <string name="keep_err_cannot_keep">Could not keep %1$s</string>
     <string name="font_err_unavailable">This font is not available</string>
+    <string name="fonts_downloading_toast">Downloading missing fonts…</string>
     <string name="fonts_installed_toast">Downloaded %1$d missing font(s)</string>
     <string name="fonts_still_missing_toast">Some fonts could not be downloaded: %1$s</string>
     <string name="model_layer_image">Image</string>

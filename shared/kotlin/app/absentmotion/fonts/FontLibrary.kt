@@ -140,6 +140,7 @@ class FontLibrary(context: Context) {
         var text = raw.substringAfterLast('/').substringAfterLast('\\').substringBeforeLast('.').trim()
         if (text.isEmpty()) return null
         text = text.replace(Regex("(?<=[a-z0-9])(?=[A-Z])"), " ")
+            .replace(Regex("(?<=[A-Z])(?=[A-Z][a-z])"), " ")
         val words = text.split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }.toMutableList()
         var weight = 400
         var italic = false
@@ -481,10 +482,17 @@ class FontLibrary(context: Context) {
         scene.fontNames().filter { resolve(it, download = false) == null }
 
     suspend fun fetchMissing(scene: Scene, again: (suspend () -> Boolean)? = null): List<String> {
-        val missing = scene.fontNames().filter { resolve(it, download = true) == null }
-        if (missing.isEmpty() || again?.invoke() != true) return missing
-        missing.forEach { failed.remove(it) }
-        return missing.filter { resolve(it, download = true) == null }
+        val names = scene.fontNames()
+        // Only fonts that can be matched to a Google family are worth a
+        // network retry. Imported names with no match stay missing and are
+        // reported straight away instead of making the user wait.
+        val downloadable = names.filter { effectiveName(it).source != "imported" }
+        val failedNow = downloadable.filter { resolve(it, download = true) == null }
+        if (failedNow.isNotEmpty() && again?.invoke() == true) {
+            failedNow.forEach { failed.remove(it) }
+            downloadable.forEach { resolve(it, download = true) }
+        }
+        return names.filter { resolve(it, download = false) == null }
     }
     private fun <T> request(url: String, read: (java.io.InputStream) -> T): T {
         val target = URL(url)

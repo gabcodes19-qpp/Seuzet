@@ -737,6 +737,7 @@ class MainActivity : ComponentActivity() {
         state.missingFontsAsk = emptyList()
         if (state.fontsDownloading) return
         state.fontsDownloading = true
+        Toast.makeText(this, getString(R.string.fonts_downloading_toast), Toast.LENGTH_SHORT).show()
         lifecycleScope.launch(Dispatchers.IO) {
             val before = library.missing(state.project)
             val remaining = library.fetchMissing(state.project) {
