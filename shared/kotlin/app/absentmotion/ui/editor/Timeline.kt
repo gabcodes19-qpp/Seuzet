@@ -2226,6 +2226,26 @@ private fun TimelinePlayhead(view: TimelineView, measurer: TextMeasurer, styles:
         val frame = state.playheadFrame
         val x = if (deskLayout) time.x(TimelineMath.frameTimeMs(frame, view.fps)) else time.originX
         val onBookmark = state.scene.bookmarks.any { state.scene.frameAt(it) == state.frame }
+        val selected = state.selectedId?.let { state.scene.layer(it) }
+        val row = selected?.let { view.rowOf(it.id) }
+        if (selected != null && row != null && view.keyFrames(selected).any { it == state.frame }) {
+            val left = time.x(selected.startTime.toFloat())
+            val right = time.x(selected.endTime + 1f)
+            val keyX = time.x(state.scene.frameStart(state.frame).toFloat())
+            val centre = view.shownTop(row, selected.id) + RowHeight.toPx() / 2
+            val half = Offset(KeyHere.width.toPx() / 2, KeyHere.height.toPx() / 2)
+            clipRect(left = max(left, 0f), right = min(right, size.width), top = view.rulerH) {
+                outline.rewind()
+                outline.moveTo(keyX, centre - half.y)
+                outline.lineTo(keyX + half.x, centre)
+                outline.lineTo(keyX, centre + half.y)
+                outline.lineTo(keyX - half.x, centre)
+                outline.close()
+                drawPath(outline, Am.Accent, style = Stroke(3.55.dp.toPx()))
+                drawPath(outline, Color.Black, style = Stroke(1.4.dp.toPx()))
+                drawPath(outline, Color.White)
+            }
+        }
         if (deskLayout) {
             clipRect(left = view.headerWidth) {
                 if (x in view.headerWidth..size.width) {
@@ -2234,23 +2254,6 @@ private fun TimelinePlayhead(view: TimelineView, measurer: TextMeasurer, styles:
             }
         } else {
             drawPlayhead(x, TimelineMath.timecode(frame, view.fps), measurer, styles, outline, onBookmark)
-        }
-        val selected = state.selectedId?.let { state.scene.layer(it) } ?: return@Canvas
-        val row = view.rowOf(selected.id) ?: return@Canvas
-        if (view.keyFrames(selected).none { it == state.frame }) return@Canvas
-        val left = time.x(selected.startTime.toFloat())
-        val right = time.x(selected.endTime + 1f)
-        val keyX = time.x(state.scene.frameStart(state.frame).toFloat())
-        val centre = view.shownTop(row, selected.id) + RowHeight.toPx() / 2
-        val half = Offset(KeyHere.width.toPx() / 2, KeyHere.height.toPx() / 2)
-        clipRect(left = max(left, 0f), right = min(right, size.width), top = view.rulerH) {
-            outline.rewind()
-            outline.moveTo(keyX, centre - half.y)
-            outline.lineTo(keyX + half.x, centre)
-            outline.lineTo(keyX, centre + half.y)
-            outline.lineTo(keyX - half.x, centre)
-            outline.close()
-            drawPath(outline, Am.Accent, style = Stroke(3.55.dp.toPx()))
         }
     }
 }

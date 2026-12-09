@@ -594,10 +594,10 @@ internal object McpToolGroups {
     fun groupOf(name: String, args: JSONObject): String = when (name) {
         "layer.delete", "keyframe.remove", "keyframe.clear", "effect.remove" -> "delete"
         "media.add" -> if (args.optString("uri").startsWith("http")) "media" else "device_media"
-        "media.replace" -> "media"
+        "media.replace", "fonts.install" -> "media"
         "scene.info", "scene.xml", "layer.list", "layer.attrs", "property.list", "keyframe.list",
         "expression.get", "expression.eval", "media.list", "effect.list", "effect.list_on_layer",
-        "time.set", "preview.render", "app.info", "app.settings", "bookmark.list", "scene.fonts", "fonts.install", "layer.bounds" -> "read"
+        "time.set", "preview.render", "app.info", "app.settings", "bookmark.list", "scene.fonts", "layer.bounds" -> "read"
         else -> "edit"
     }
 
