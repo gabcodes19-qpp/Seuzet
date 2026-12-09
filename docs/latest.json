@@ -1,13 +1,13 @@
 {
-  "tag": "v5.29.0",
-  "name": "v5.29.0",
-  "published": "2026-12-09T06:42:54Z",
-  "notes": "**Seuzet 5.29.0 — smoother editing, full MCP, automatic fonts.**\n\n- **Playback stays smooth with big projects** — the playhead now draws in its own layer, so frames no longer repaint every clip. Preview quality adapts to measured render time and scene complexity while playing.\n- **66 MCP tools** — groups (create/enter/exit/ungroup), layer rename/hide/lock/parent/blend/fill/attributes/multi-select/copy/paste/bounds, text editing, keyframe value/move/easing, bookmarks, effect reorder/duplicate, raw scene attributes, font reports and installation, project save and playback settings.\n- **Missing fonts install themselves** — opening or importing a project downloads missing fonts, re-renders when ready, and reports anything still unavailable. MCP font changes download off the UI thread.\n- **Fixes** — desktop zoom/readout stay anchored to the playhead, and sub-frame scrub position is preserved after the timeline draw split.\n\nInstall `app-arm64-v8a.apk` (Android 13+, 64-bit ARM). `SHA256SUMS.txt` is attached. Credit for the original editor and engine goes to wall (@fleurdeur).\n",
+  "tag": "v5.30.0",
+  "name": "Seuzet 5.30.0",
+  "published": "2026-12-09T07:39:47Z",
+  "notes": "# What's new in 5.30.0\n\nThis release makes missing-font downloads ask before they start, fixes Alight Motion projects whose fonts use file names, and keeps playback sharp instead of lowering the preview resolution.\n\n## Missing fonts\n\n- **Opening a project now asks first** - Seuzet lists the fonts the project needs and offers to download them. Nothing is downloaded until you tap Download.\n- **Sources are clear** - fonts come from Google Fonts. If a font is not on Google Fonts, the dialog links straight to a search on 1001fonts.com.\n- **Always download is your choice** - tick Always download missing fonts, or turn it on later in Settings > App font, to skip the question for future projects.\n- **Alight file names are understood** - references such as `Poppins-SemiBoldItalic.ttf`, `BebasNeue-Regular` and `Montserrat_700` are matched to the real Google family and weight, including fonts packed without their file.\n- **The preview updates as soon as they arrive** - downloaded fonts are applied to the open project automatically, with no reopening or manual font picking.\n\n## Sharp playback\n\n- **Playback no longer lowers the resolution** - adaptive and complexity-based preview scaling is gone. The preview renders at the quality you chose, so text and edges stay clear.\n- **Heavy scenes stay smooth by keeping time** - the playhead still advances in real time and the engine coalesces render requests, so busy compositions skip frames instead of slowing down or blurring.\n- **Lighter preview no longer reduces resolution** - it keeps helping with proxies and effect work, while preview quality stays Full unless you pick otherwise.\n- **Removed the Adaptive button** from the preview quality row, since it no longer changes resolution.\n\n## Fixes\n\n- Alight imports no longer leave text in a fallback font when the package omits the font file.\n- The missing-font toast now reports the fonts that could not be downloaded instead of claiming everything installed.\n",
   "assets": [
     {
       "name": "app-arm64-v8a.apk",
-      "size": 152465852,
-      "url": "https://github.com/gabcodes19-qpp/Seuzet/releases/download/v5.29.0/app-arm64-v8a.apk"
+      "size": 152476276,
+      "url": "https://github.com/gabcodes19-qpp/Seuzet/releases/download/v5.30.0/app-arm64-v8a.apk"
     }
   ]
 }
