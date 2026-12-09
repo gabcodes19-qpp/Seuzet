@@ -151,8 +151,10 @@ Seuzet runs its editing AI on the phone. A project, its media and its keyframes 
 #### On-device editing agent
 
 - **Gemini agent** with a tool surface shared by the in-app chat and external MCP clients.
-- **29 editing tools** for projects, layers, keyframes, effects, media and export.
+- **36 editing tools** for projects, layers, keyframes, effects, media, splitting, trimming, duplication and export.
 - **MCP server** with HTTPS, bearer tokens, OAuth protected-resource discovery, dynamic client registration, PKCE and refresh tokens.
+- **Starts with the app** when enabled, and binds to the open project automatically — no need to open the AI panel first.
+- **LAN or loopback** — point any MCP client at the endpoint shown in the editor's AI panel, or use simple mode for a copy-paste URL with the token included.
 - **Approval page** for client authorization and clear 401 recovery hints.
 - **Cloud backup excluded** — the Gemini key is AES-GCM encrypted in the Android Keystore and is never written to projects, logs or MCP responses.
 
@@ -376,17 +378,23 @@ The complete reference — every manifest field, property type, category mapping
 
 # Universal release
 ./gradlew :app:assembleFossRelease -PamAbi=universal
+
+# Brand-only build: reuse the signed native engine from the matching
+# upstream release instead of compiling Skia and the C++ engine.
+./gradlew :app:assembleFossRelease -PamAbi=arm64-v8a -PprebuiltNative=true
 ```
 
 **Toolchain**
 
 - Android SDK 37 / build-tools 37
-- NDK `30.0.16248370`
+- NDK `30.0.16248370` (native build only)
 - JDK 21+
-- CMake 3.31.6 and Ninja
+- CMake 3.31.6 and Ninja (native build only)
 - Skia and native third-party sources for a full native build
 - TensorFlow Lite for the bundled GM Anime and GM Soul upscale models
 - ONNX Runtime for Depth Anything V2
+
+The ready-made APK is built by **GitHub Actions** (`.github/workflows/release.yml`) on every `v*` tag. It uses the `-PprebuiltNative=true` path, signs with the repository's release keystore secrets, publishes `app-arm64-v8a.apk` and `SHA256SUMS.txt`, and the in-app updater verifies both the signature and the checksum.
 
 </div>
 

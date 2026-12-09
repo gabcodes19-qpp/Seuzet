@@ -246,7 +246,7 @@ internal fun Permitted(
 }
 
 private fun mediaValues(mime: String, extension: String) = ContentValues().apply {
-    put(MediaStore.MediaColumns.DISPLAY_NAME, "Schnitt_" + SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date()) + "." + extension)
+    put(MediaStore.MediaColumns.DISPLAY_NAME, "Seuzet_" + SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date()) + "." + extension)
     put(MediaStore.MediaColumns.MIME_TYPE, mime)
     if (Build.VERSION.SDK_INT >= 29) put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DCIM + "/Seuzet")
 }

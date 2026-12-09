@@ -88,10 +88,14 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist
-          cp android/build/outputs/apk/foss/release/app-foss-release.apk dist/app-arm64-v8a.apk
+          APK=$(find android/build/outputs/apk -type f -name '*.apk' | grep -E 'foss.*release|release.*foss' | grep -v unsigned | head -n 1)
+          test -n "$APK"
+          echo "Using $APK"
+          cp "$APK" dist/app-arm64-v8a.apk
           cd dist
           sha256sum app-arm64-v8a.apk > SHA256SUMS.txt
           cat SHA256SUMS.txt
+          ls -lh
 
       - name: Upload the workflow artifact
         uses: actions/upload-artifact@v4
