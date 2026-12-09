@@ -1,0 +1,109 @@
+name: Build and release Seuzet
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.8.2"
+
+      - name: Set up Android SDK
+        shell: bash
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+          "$SDKMANAGER" "platforms;android-37.0" "build-tools;37.0.0" "platform-tools"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+
+      - name: Cache the upstream native engine
+        id: native-cache
+        uses: actions/cache@v4
+        with:
+          path: android/src/main/jniLibs/arm64-v8a
+          key: seuzet-native-schnitt-5.28.0-arm64
+
+      - name: Fetch the matching native engine
+        if: steps.native-cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fL --retry 4 --retry-delay 3 \
+            -o "$RUNNER_TEMP/schnitt-engine.apk" \
+            "https://github.com/fleurdeur/Schnitt/releases/download/v5.28.0/app-arm64-v8a.apk"
+          rm -rf "$RUNNER_TEMP/schnitt-native" && mkdir -p "$RUNNER_TEMP/schnitt-native"
+          unzip -q "$RUNNER_TEMP/schnitt-engine.apk" 'lib/arm64-v8a/*.so' -d "$RUNNER_TEMP/schnitt-native"
+          mkdir -p android/src/main/jniLibs/arm64-v8a
+          cp -f "$RUNNER_TEMP"/schnitt-native/lib/arm64-v8a/*.so android/src/main/jniLibs/arm64-v8a/
+          ls -lh android/src/main/jniLibs/arm64-v8a | head -40
+
+      - name: Write the release keystore
+        shell: bash
+        env:
+          KEYSTORE_BASE64: ${{ secrets.SEUZET_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.SEUZET_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.SEUZET_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.SEUZET_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$KEYSTORE_BASE64"
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/seuzet-release.jks"
+          cat > signing.properties <<EOF
+          storeFile=$RUNNER_TEMP/seuzet-release.jks
+          storePassword=$KEYSTORE_PASSWORD
+          keyAlias=$KEY_ALIAS
+          keyPassword=$KEY_PASSWORD
+          EOF
+
+      - name: Build the release APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          gradle :app:assembleFossRelease -PamAbi=arm64-v8a -PprebuiltNative=true --no-daemon --stacktrace
+
+      - name: Prepare release files
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          cp android/build/outputs/apk/foss/release/app-foss-release.apk dist/app-arm64-v8a.apk
+          cd dist
+          sha256sum app-arm64-v8a.apk > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Upload the workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: seuzet-arm64-release
+          path: dist/*
+          if-no-files-found: error
+
+      - name: Publish the GitHub release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true
+          fail_on_unmatched_files: true

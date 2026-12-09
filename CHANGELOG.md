@@ -1,0 +1,304 @@
+# Changelog
+
+## [5.26.2] - 2026-12-06
+
+### Community
+
+- New Community social feed (next to the presets shelf): accounts by email (Google sign-in wired), profiles with avatars and verification badges, posts with photos/videos/project files/presets, likes, comments and replies, follow/block/report, and an Activity screen for replies and announcements. Runs on the free Schnitt community worker, extended and deployed in this release.
+
+### Announcements
+
+- Broadcast announcements with banner + optional popup on the Community screen, plus a staff-only Schnitt Official feed tab.
+
+### Editor
+
+- Drag the divider above the timeline to resize it (double-tap resets; remembered).
+- Motion Sketch from the layer tools (next to Puppet, selected layer only): record a finger path on the preview into keyframes, with smoothing/intensity/detail, recorded/constant/eased speed, follow-path rotation, part re-recording, and re-editable saved sessions.
+- Show Touches toggle (Settings → Editor / editor sidebar): fading dot at each fingertip, great for recordings.
+
+### MCP
+
+- Permission groups with toggles, always-ask confirmation for deletes (and optional ask-before-every-edit), activity log, Claude Code/Codex connection snippets for Schnitt's own MCP address, and a preview.render tool returning frame images.
+
+### Motion
+
+- Aurea-style animation specs: overshoot menu easing, quicker press-and-release feel, and 300 ms parallax panel slide-overs.
+
+## [5.26.1] - 2026-12-06
+
+### Easing and expressions
+
+- Add Overshoot, Back In and Back In-Out easing presets, a visible Overshoot toggle in the easing panel, and bezier handle dragging beyond 0..1.
+- Expressions are now reachable from the transform tabs, Opacity and numeric effect parameters (fx buttons), with per-frame baking, correct time/frame preview, and removal support.
+
+### Media
+
+- Preview copies for large videos now progress (throttled) during playback instead of pausing until playback stops, so 2K/4K previews switch to the light copy sooner. Imports and exports always use the original files at full quality.
+
+### Effects library
+
+### Effects library
+
+- Declutter same-effect duplicates from overlapping packs: keep the best version (native core wins), merge dropped copies' presets/shortcuts into it, and keep genuinely different effects separate.
+
+### Fixes
+
+- Restore Paste Layer in the phone multi-select bar and the desktop multi-selection panel (Paste Style already worked on the whole selection).
+- Lens Blur and Motion Blur now follow preview quality in live preview (tap/sample counts scale with the divisor; exports unchanged).
+
+### From AbsentMotion 5.5.1 (phone files only)
+
+- Drag several layers at once.
+- Alight presets DeepGlow Enhanced, Transform Offset, Drop Shadow+, Smooth Bevel+ and 3D Extrude PointLight open as our own effects with their settings.
+- Faster preview, per-device theme sections, instant tool pages, crash reports naming a likely cause, and fixes for very big projects, Tiles on groups and Group & Mask.
+
+## [5.26.0] - 2026-12-06
+
+### Christmas Edition
+
+- New built-in Christmas theme: eye-comfort pine greens with warm muted red accents, cream home header, all at the existing contrast standards.
+- Animated decoration overlay on every screen: twinkling garland lights, swaying baubles and stars, home-screen snowfall (toggleable in Settings while the theme is active), a Christmas tree logo, and a gold star on the timeline playhead.
+- One shared procedural clock drives the motion and speeds up while playing/scrubbing; reduced-motion settings freeze it. Draw-only layer, zero cost with other themes.
+
+## [5.25.0] - 2026-12-06
+
+### Fixes
+
+- Fix the effects-library crash ("Key was already used") after adding/removing effects: overlapping bundled packs defined the same effect id twice. The catalog now keeps one definition per id (core/native wins), and the effects grid uses collision-proof keys.
+
+## [5.24.10] - 2026-12-06
+
+### Performance
+
+- Open projects without waiting for the engine GPU proof, effect migration or the missing-packs check: migration runs after the editor opens and is adopted only when nothing was edited yet; the packs prompt appears over the editor.
+- Remove the startup pass that compiled all ~3,800 effect shaders in the background; effects compile on demand and failures are marked in the library.
+- Make the Alight pack duplicate filter linear instead of quadratic.
+- Measured on a Tecno Spark Go (BG6): tap-to-editor dropped from ~48s to about 1s (scene load 63–114ms), exit similarly fast.
+
+## [5.24.9] - 2026-12-06
+
+### Performance
+
+- Publish the effects catalog in stages (core + added packs first, full library behind it) so projects open without waiting for thousands of bundled definitions to parse or compile; exports and stills still wait for the complete catalog.
+- Cache the parsed bundled packs on disk between cold starts and parse them in parallel on a cold cache.
+- Start the engine while the project loads; construct the engine off the main thread; skip the snapshot re-hash for unchanged projects (block-wise digest); parallelize media relink checks; release audio off the main thread on exit.
+
+### Effects library
+
+- Fix 171 bundled effects that failed to parse (blank-target final stages, nativeEffect blur stages, choice defaults given as shader values) so they appear and render.
+
+## [5.24.8] - 2026-12-06
+
+### Ported from AbsentMotion 5.5.0 (phone files only)
+
+- Custom Community tools (.amtool packs run by QuickJS/WASM in the new amtool native library) with Text Physics, Background Gradient, Build Timer and Frame Grab examples.
+- Drawing top row with Eyedropper and Layers; brush library importing Photoshop, Procreate, Krita, GIMP and MyPaint brushes.
+- Audio effect parameter keyframes; import by link or QR code on phones; timing strip while trimming.
+- FFamp updated to the 5.5.0 pin; fixes for big SVG projects, nested exports, drawing strokes, engine crashes and large-project XML.
+
+### Effects library
+
+- Import other editors' packs correctly: legacy-/amz- categories, stages pass lists, vector parameters, #version shader lines, shaderId uniforms and texture path/extension spellings are mapped instead of dropped.
+- Bundle the remaining amz/Gold/True/Nova effects: 1,729 True effects with thumbnails, 271 Gold XML effects, all 345 Nova effects, and their missing texture files.
+
+### Community
+
+- Point the in-app shelf at this repository's docs/community/data (the old Schnitt-Community repository does not exist), accept the website shelf's legacy index format, URL-encode download names, and record bytes/SHA-256 in the index tool.
+
+## [5.24.7] - 2026-12-06
+
+### Performance
+
+- Publish the effects catalog as soon as it is parsed and compile the current scene's effects on demand, so projects open without waiting for the full ~1,400-effect library to compile. The rest keeps compiling in the background; exports, stills and preview captures load only the effects they use.
+
+### Updater
+
+- Accept an update signed with the release key on its own merit, so devices that misreport the installed signers no longer block genuine updates with a false different-key report. Android still enforces signature continuity at install time.
+- Normalize signer fingerprints and accept key rotation in either direction.
+- Log the installed and update signers when an update is refused for signing.
+
+## [5.24.6] - 2026-12-06
+
+### Effects library
+
+- Restore the External tab with the Alight XML library, the True effects pack, AEX effects, plug-in effects, FFX presets and extension effects, with their shaders, properties and keyframes.
+- Restore the Imported tab for added effect packs, grouped by creator.
+- Restore the Import effect button (.aex, .xml and .zip) in the effects library header.
+- Show each effect's origin (Schnitt, Alight Motion or Imported) on its tile and detail page.
+- Map the True pack's retired category names onto the current categories so its effects load.
+
+### Fixes
+
+- Fix the stack-overflow crash when opening a project.
+- Harden the updater signing check and add ARM64/ARMv7/Universal choices to the update dialog.
+
+## [5.24.5] - 2026-12-06
+
+### Fixes
+
+- Fix a stack-overflow crash when opening a project, caused by the shared codec list calling itself.
+- Harden the updater signing check: normalized fingerprints, key rotation accepted in either direction, and a release-signed update is no longer blocked when a device reports no signer for the running app.
+- The update dialog now lists the ARM64, ARMv7 and Universal builds for your variant and downloads the one you pick, with your architecture preselected.
+- Publish the legacy file names alongside the ABI names so older installed apps can update in place.
+
+## [5.24.4] - 2026-12-06
+
+### Add panel and Media
+
+- Move the Add panel's section tabs to the bottom, with the section assets above them.
+- Give From files, Image library, Drive or folder, Camera, Search and Clipboard full-size, readable tiles.
+
+### Preview and export
+
+- Restore 1/8 and 1/16 to the held-play preview-quality picker.
+- Share the Android codec list across FFamp decoders, encoders and proxies.
+
+### Fixes
+
+- Report an issue opens the Schnitt issue tracker.
+- Remove duplicate Plugins and AI agent buttons; rebuild the community index.
+
+## [5.24.3] - 2026-12-06
+
+### Audio
+
+- Record your own voice in the Audio tab.
+- Slow playback keeps the sound in time.
+- MOV exports can save uncompressed PCM sound.
+
+### Drawing
+
+- Draw on Layer paints onto a picture, video, shape or text layer, with the strokes moving, scaling and fading with the layer.
+- New brush types with Spacing, Flow and Grain.
+- Mask Brush hides and restores parts of any layer, including Cut Selection to New Layer.
+
+### Effects
+
+- Broken Glass gains a Shatter style.
+- More Alight Motion effects and closer Tiles, warps, Copy Background and Motion Blur.
+- Effect categories and pack previews.
+
+### Editing
+
+- Proxies for large videos, with exports always using the originals.
+- Paste Style and Paste Transform carry keyframes.
+- Select media swaps a clip in place.
+- Multi-select in the Media tab, paste and drop media, scalable null layers and variable font weights.
+- Auto Beats follow the music through quiet parts and tempo changes.
+- Faster timeline, preview and exports, including Deep Glow and hardware 540p H.264.
+
+### Schnitt tools
+- Plugins, Extensions, Presets, Image to XML, TikTok search, Image library and the GM Anime and GM Soul upscalers are back in Tools.
+- MCP agent, Plugins sheet, Beat sheet, Puppet panel and the 3D panel are back in the editor.
+- Camera tracking and stabilization are back in the 3D panel.
+- The About page keeps the developer card, the feature overview and the project links, with Crash logs and a Telegram community button.
+
+### Look
+- The Schnitt launcher icon, notification icon and in-app logo are back.
+- The dark green Schnitt theme, with Dark and Daylight, is the default look again.
+
+## [5.21.0] - 2026-11-29
+
+### Import
+
+- Raw Alight XML and linked-project keyframes are kept in the layer-local time they were authored in. The 5.20 importer divided every key by the layer span, which moved effect keys far past 1 and left wave warp and other animated effects stuck at wrong values.
+- Projects already imported with 5.20 carry the `normalized` marker and have every transform and effect key multiplied back by the same layer time scale the importer divided by, exactly once. Keys outside the visible range are preserved as intentional trim keys.
+- Speed-map keyframes remain in nanoseconds and are never rescaled.
+
+### Image to XML
+
+- Tracing keeps up to 2048 pixels on the long edge instead of 1200.
+- Filled rectangles and ellipses are written as SVG shapes, not cubic paths.
+- Tiny same-colour islands share one layer, so a photo no longer produces thousands of one-speck layers; large islands remain separate editable icons.
+- Contour extraction uses bounds-local masks and a sparse border graph, removing the hundreds of megabytes and quadratic grouping pass that stalled large photos on low-end phones.
+
+### Face guides
+
+- The deprecated Android face detector is replaced by a bundled 478-landmark LiteRT face mesh for human faces, with a dark-eye fallback for anime and illustrations. It uses the actual iris positions for eye spacing and drives hair flow from the forehead and real face width.
+- The model is 1.2 MB and runs only when the guide button is pressed.
+
+### Branding
+
+- Remaining AbsentMotion labels in update dialogs and notifications now say Schnitt.
+- What's New notes for 5.20 and 5.21 are bundled again.
+
+## [5.20.0] - 2026-11-28
+
+### Export
+
+- High-frame-rate exports now render each frame at its exact sub-millisecond scene time instead of snapping to whole milliseconds, removing repeated and skipped transforms at 120, 144, 240 and custom rates.
+- Matroska and WebM exports use 10 microsecond timestamps for high frame rates, so 1/120 s and 1/240 s no longer alternate between long and short frames.
+- Encoding a custom rate above the device encoder's advertised range now caps only the rate-control hint; every real frame timestamp is still written, so 9999 fps exports can start instead of failing at configure time.
+
+### Import
+
+- Imported projects now upload the repaired scene document to the native renderer, so normalized Alight keyframes drive the preview and export instead of raw second-based times.
+- Legacy Alight lens and zoom blur instances are repaired on open to the new radial blur, with their centers, radii, strengths and keyframes preserved.
+- Effect colours, switches and point parameters continue to survive Alight XML import under their migrated names.
+
+### Image to XML
+
+- Traced rectangles, ellipses and rounded rectangles now become editable native shapes instead of vector paths.
+- Every traced colour island is emitted as its own top-level icon layer, including single-contour even-odd islands that were previously rejected as vectors.
+
+### Blur and colour
+
+- Zoom, lens, replace-colour, spot-colour, hue/saturation, RGB split, vignette, sharpen and displacement effects use the Alight sampling and colour maths.
+- Missing parameter translations for the new radial blur and displacement controls were added in every language.
+
+## [5.19.0] - 2026-11-27
+
+### Editing
+
+- Paste Layer and Paste Style now work with several selected layers at once, on phones and in the desktop multi-selection panel.
+- Clipboard actions keep the selection order and apply each paste to every chosen layer.
+
+### Updates
+
+- The update sheet now lets you pick the APK for your device, downloads it inside the app with a progress bar, checks its signature and checksum, then turns the button into Install.
+- Installing from the update sheet opens the system installer for the downloaded file and removes the temporary APK after a successful install.
+
+### Import
+
+- Project imports show a progress bar with an estimated time, and a normal project opens as soon as the import finishes.
+- Linked imports report download and processing separately, so large packages no longer look frozen.
+
+### Image to XML
+
+- The bitmap tracer was rebuilt: weighted palette selection, small-region cleanup, a solid background where the image is opaque, and safer outline fitting.
+- Traces are much cleaner and smaller, with 10 to 64 colours, snap-to-rectangle and ellipse, and cubic curves only where they stay faithful to the source.
+- The generated SVG now opens directly as an editable project.
+
+### Fixes
+
+- Removed two unsafe non-null assertions in the update flow that could fail on a malformed release response.
+- The release signer fingerprint used by update checks is back in sync with the published APKs.
+- The engine now remembers a graphics backend that closed the app while editing and starts the other backend next time, instead of trying the crashing one again.
+- HONOR phones on Android 17 start with OpenGL, avoiding a driver crash inside the Vulkan renderer.
+- The Vulkan swapchain path now rejects unusable images instead of dereferencing a missing surface.
+
+## [5.18.0] - 2026-11-27
+
+### Export
+
+- Export framing now matches the project timeline on every screen size and aspect ratio. The native renderer fits the scene uniformly into the target and centres it, including rotated portrait video buffers.
+- Bits-per-pixel and explicit 1–200 Mbps export modes, and custom project frame rates up to 9999 fps.
+- Full preview renders at display resolution, and project cards keep the last previewed frame.
+- Exporting an unchanged project with the same settings opens the finished file again instead of re-encoding it. Deleted or unavailable outputs are rendered again.
+
+### Editing
+
+- Paste Style now also copies effects and layer animations. They are available separately on phones and in the desktop multi-selection panel, and full Paste Style includes them.
+- With the playhead past a clip, the tool row now puts Extend end before Move to playhead.
+- Effect search keeps working with the English name after the app is translated.
+
+### Import and compatibility
+
+- Alight XML imports preserve effect colours, switches, point parameters and keyframes; missing effects offer similar choices instead of silent guesses.
+- Linked project imports hand the downloaded package to the importer off the UI thread and clean up the temporary file, so large links no longer leave the import dialog stuck.
+- Upstream Alight Motion effect aliases were merged, including new blur, colour, outline and text-spacing mappings.
+- Compatible builds use a native engine built against Android 7.0 (API 24). Hardware-buffer video paths are guarded to Android 8 and newer, with safe fallbacks on older devices.
+
+### Fixes
+
+- Project saves remain atomic, and export frame counts are clamped safely for very long or very high-frame-rate projects.
