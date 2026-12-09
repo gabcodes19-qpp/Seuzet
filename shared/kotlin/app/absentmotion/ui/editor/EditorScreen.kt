@@ -87,7 +87,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import kotlinx.coroutines.launch
 import androidx.compose.ui.platform.LocalContext
 import app.absentmotion.ui.home.DialogPill
-import app.absentmotion.ui.home.SwitchRow
 
 internal val LocalEditorScope = staticCompositionLocalOf<CoroutineScope> { error("outside the editor") }
 
@@ -568,7 +567,10 @@ private fun FontDownloadCheck(state: EditorState) {
                     color = Am.OnDarkDim, fontSize = 12.sp, textDecoration = TextDecoration.Underline,
                 )
                 Spacer(Modifier.height(8.dp))
-                SwitchRow(stringResource(R.string.fonts_always_download), always, enabled = true) { always = it }
+                androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.fonts_always_download), Modifier.weight(1f), color = Am.OnDark, fontSize = 13.sp)
+                    app.absentmotion.ui.home.RefSwitch(always, enabled = true) { always = it }
+                }
             }
         },
         confirmButton = {
