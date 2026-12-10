@@ -5,12 +5,17 @@ import app.absentmotion.i18n.AppText
 
 data class FontName(val source: String, val family: String, val weight: Int = 400, val italic: Boolean = false) {
     val xml: String get() = if (source == "imported") "imported?name=${escape(family)}"
-        else "googlefonts?name=${escape(family)}&weight=$weight" + if (italic) "&italic=1" else ""
+        else "$source?name=${escape(family)}&weight=$weight" + if (italic) "&italic=1" else ""
+    val network: Boolean get() = source == GOOGLE || source == FONTSOURCE || source == FONTSHARE
     val label: String get() = if (source == "imported") family.substringBeforeLast('.') else
         AppText.get(if (italic) R.string.library_font_label_italic else R.string.library_font_label, family, weights[weight]?.let { AppText.get(it) } ?: weight.toString())
     companion object {
+        const val GOOGLE = "googlefonts"
+        const val FONTSOURCE = "fontsource"
+        const val FONTSHARE = "fontshare"
+        const val IMPORTED = "imported"
         fun assetFolder(family: String) = family.replace(Regex("[^A-Za-z0-9]"), "")
-        val Default = FontName("googlefonts", "Roboto")
+        val Default = FontName(GOOGLE, "Roboto")
         val weights = mapOf(
             100 to R.string.library_font_thin, 200 to R.string.library_font_extra_light, 300 to R.string.library_font_light, 400 to R.string.library_font_regular,
             500 to R.string.library_font_medium, 600 to R.string.library_font_semi_bold, 700 to R.string.library_font_bold, 800 to R.string.library_font_extra_bold,
@@ -27,7 +32,7 @@ data class FontName(val source: String, val family: String, val weight: Int = 40
             if (value.isEmpty()) return Default
             // Bare family names from imported projects (e.g. Alight XML) are
             // Google Fonts families, not a source literally named after them.
-            if (!value.contains('?')) return FontName("googlefonts", value.trim().ifBlank { "Roboto" })
+            if (!value.contains('?')) return FontName(GOOGLE, value.trim().ifBlank { "Roboto" })
             val query = HashMap<String, String>()
             value.substringAfter('?', "").split(Next).forEach { part -> part.split('=', limit = 2).takeIf { it.size == 2 }?.let { query.putIfAbsent(it[0], unescape(it[1])) } }
             return FontName(value.substringBefore('?'), query["name"] ?: "Roboto",

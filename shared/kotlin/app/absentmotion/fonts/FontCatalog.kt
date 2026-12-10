@@ -1,6 +1,13 @@
 package app.absentmotion.fonts
 
-data class FontEntry(val name: FontName, val category: Int, val languages: Set<Int>, val bundled: Boolean = false)
+data class FontEntry(
+    val name: FontName,
+    val category: Int,
+    val languages: Set<Int>,
+    val bundled: Boolean = false,
+    val saved: Boolean = false,
+    val styles: Int = 1,
+)
 object FontCatalog {
     val categories = linkedMapOf(1 to "Sans Serif", 2 to "Serif", 3 to "Display", 4 to "Handwriting", 5 to "Monospace")
     val languages = linkedMapOf(

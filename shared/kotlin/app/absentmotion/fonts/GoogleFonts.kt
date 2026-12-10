@@ -5,17 +5,30 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 
-data class GoogleFamily(val family: String, val category: Int, val weights: Set<Int>, val italics: Set<Int>) {
-    val regular: FontName get() = FontName("googlefonts", family, closest(weights, 400) ?: 400)
+data class RemoteStyle(val weight: Int, val italic: Boolean, val variable: Boolean = false, val url: String = "")
+
+data class GoogleFamily(
+    val family: String,
+    val category: Int,
+    val weights: Set<Int>,
+    val italics: Set<Int>,
+    val source: String = FontName.GOOGLE,
+    val languages: Set<Int> = emptySet(),
+    val id: String = "",
+    val subset: String = "latin",
+    val styles: List<RemoteStyle> = emptyList(),
+    val subsets: Set<String> = emptySet(),
+) {
+    val regular: FontName get() = FontName(source, family, closest(weights, 400) ?: 400)
     fun nearest(weight: Int, italic: Boolean): FontName? {
         val slanted = if (italic) italics.isNotEmpty() else weights.isEmpty()
-        return closest(if (slanted) italics else weights, weight)?.let { FontName("googlefonts", family, it, slanted) }
+        return closest(if (slanted) italics else weights, weight)?.let { FontName(source, family, it, slanted) }
     }
 }
 
 private fun closest(options: Set<Int>, weight: Int) = options.minByOrNull { kotlin.math.abs(it - weight) * 2 + if (it < weight) 1 else 0 }
 
-enum class FontSource { All, Imported, App, Device, Google }
+enum class FontSource { All, Saved, Imported, App, Device, Google, Fontsource, Fontshare }
 
 class FontResults(val local: List<FontEntry>, val google: List<GoogleFamily>)
 
@@ -39,7 +52,7 @@ object GoogleFonts {
         }
     }.getOrDefault(emptyList())
 
-    private fun slim(families: List<GoogleFamily>): String = JSONObject().put("familyMetadataList", JSONArray(families.map { family ->
+    internal fun slim(families: List<GoogleFamily>): String = JSONObject().put("familyMetadataList", JSONArray(families.map { family ->
         JSONObject().put("family", family.family).put("category", categories.entries.firstOrNull { it.value == family.category }?.key.orEmpty())
             .put("fonts", JSONArray(family.weights.map { "$it" } + family.italics.map { "${it}i" }))
     })).toString()

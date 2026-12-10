@@ -238,6 +238,63 @@
     "cycles": 2,
     "spread": 40
    }
+  },
+  {
+   "name": "Earthquake",
+   "params": {
+    "style": 0,
+    "amount": 20,
+    "speed": 45,
+    "rotation": 4,
+    "letters": 1
+   }
+  },
+  {
+   "name": "Breeze",
+   "params": {
+    "style": 2,
+    "amount": 2,
+    "speed": 10,
+    "spread": 20
+   }
+  },
+  {
+   "name": "Heartbeat",
+   "params": {
+    "style": 1,
+    "amount": 5,
+    "speed": 28,
+    "cycles": 1.5,
+    "every": 0.5
+   }
+  },
+  {
+   "name": "Orbit",
+   "params": {
+    "style": 3,
+    "amount": 6,
+    "speed": 17,
+    "cycles": 2
+   }
+  },
+  {
+   "name": "Rubber",
+   "params": {
+    "style": 4,
+    "amount": 9,
+    "speed": 22,
+    "tilt": 12
+   }
+  },
+  {
+   "name": "Typing Jitter",
+   "params": {
+    "style": 1,
+    "amount": 2.5,
+    "speed": 35,
+    "letters": 1,
+    "every": 0.35
+   }
   }
  ]
 }

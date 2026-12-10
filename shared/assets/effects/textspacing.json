@@ -26,5 +26,42 @@
    "step": 0.001,
    "percent": true
   }
+ ],
+ "presets": [
+  {
+   "name": "Airy Title",
+   "params": {
+    "letterspacing": 3.2,
+    "linespacing": 1.15
+   }
+  },
+  {
+   "name": "Editorial",
+   "params": {
+    "letterspacing": 0.8,
+    "linespacing": 1.45
+   }
+  },
+  {
+   "name": "Tight Stack",
+   "params": {
+    "letterspacing": -1.2,
+    "linespacing": 0.82
+   }
+  },
+  {
+   "name": "Wide Track",
+   "params": {
+    "letterspacing": 6,
+    "linespacing": 1
+   }
+  },
+  {
+   "name": "Mono Grid",
+   "params": {
+    "letterspacing": 2,
+    "linespacing": 1.2
+   }
+  }
  ]
 }

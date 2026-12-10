@@ -63,56 +63,91 @@
    "id": "start",
    "label": "Start",
    "type": "point",
-   "default": [-300, 80],
+   "default": [
+    -300,
+    80
+   ],
    "min": -20000,
    "max": 20000,
    "step": 1,
    "pixels": true,
-   "when": {"shape": [0]}
+   "when": {
+    "shape": [
+     0
+    ]
+   }
   },
   {
    "id": "control1",
    "label": "Control 1",
    "type": "point",
-   "default": [-200, -120],
+   "default": [
+    -200,
+    -120
+   ],
    "min": -20000,
    "max": 20000,
    "step": 1,
    "pixels": true,
-   "when": {"shape": [0]}
+   "when": {
+    "shape": [
+     0
+    ]
+   }
   },
   {
    "id": "control2",
    "label": "Control 2",
    "type": "point",
-   "default": [200, -120],
+   "default": [
+    200,
+    -120
+   ],
    "min": -20000,
    "max": 20000,
    "step": 1,
    "pixels": true,
-   "when": {"shape": [0]}
+   "when": {
+    "shape": [
+     0
+    ]
+   }
   },
   {
    "id": "end",
    "label": "End",
    "type": "point",
-   "default": [300, 80],
+   "default": [
+    300,
+    80
+   ],
    "min": -20000,
    "max": 20000,
    "step": 1,
    "pixels": true,
-   "when": {"shape": [0]}
+   "when": {
+    "shape": [
+     0
+    ]
+   }
   },
   {
    "id": "center",
    "label": "Center",
    "type": "point",
-   "default": [0, 0],
+   "default": [
+    0,
+    0
+   ],
    "min": -20000,
    "max": 20000,
    "step": 1,
    "pixels": true,
-   "when": {"shape": [1]}
+   "when": {
+    "shape": [
+     1
+    ]
+   }
   },
   {
    "id": "radius",
@@ -122,7 +157,79 @@
    "min": 1,
    "max": 20000,
    "step": 1,
-   "when": {"shape": [1]}
+   "when": {
+    "shape": [
+     1
+    ]
+   }
+  }
+ ],
+ "presets": [
+  {
+   "name": "Arch Title",
+   "params": {
+    "shape": 0,
+    "position": 0.5,
+    "align": 1,
+    "radius": 280
+   }
+  },
+  {
+   "name": "Coin Ring",
+   "params": {
+    "shape": 1,
+    "position": 0.5,
+    "align": 1,
+    "radius": 180
+   }
+  },
+  {
+   "name": "Rainbow",
+   "params": {
+    "shape": 0,
+    "start": [
+     -320,
+     140
+    ],
+    "control1": [
+     -220,
+     -200
+    ],
+    "control2": [
+     220,
+     -200
+    ],
+    "end": [
+     320,
+     140
+    ],
+    "radius": 260
+   }
+  },
+  {
+   "name": "Follow Below",
+   "params": {
+    "shape": 2,
+    "align": 1
+   }
+  },
+  {
+   "name": "Inverted Arc",
+   "params": {
+    "shape": 0,
+    "align": 1,
+    "reverse": true,
+    "radius": 240
+   }
+  },
+  {
+   "name": "Banner Curve",
+   "params": {
+    "shape": 0,
+    "align": 1,
+    "radius": 320,
+    "baseline": 20
+   }
   }
  ]
 }

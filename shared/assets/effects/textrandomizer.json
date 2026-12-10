@@ -134,6 +134,114 @@
     ],
     "amount": 1
    }
+  },
+  {
+   "name": "Digital Decode",
+   "params": {
+    "charset": 3,
+    "speed": 36,
+    "amount": 1,
+    "progress": [
+     [
+      0,
+      0
+     ],
+     [
+      1.1,
+      1
+     ]
+    ]
+   }
+  },
+  {
+   "name": "Glitch Text",
+   "params": {
+    "charset": 5,
+    "speed": 55,
+    "amount": 0.85,
+    "evolution": 1.5,
+    "progress": [
+     [
+      0,
+      0
+     ],
+     [
+      0.8,
+      1
+     ]
+    ]
+   }
+  },
+  {
+   "name": "Number Roll",
+   "params": {
+    "charset": 3,
+    "characters": "0123456789",
+    "speed": 22,
+    "progress": [
+     [
+      0,
+      0
+     ],
+     [
+      1.3,
+      1
+     ]
+    ]
+   }
+  },
+  {
+   "name": "Soft Scramble",
+   "params": {
+    "amount": 0.3,
+    "speed": 12,
+    "progress": [
+     [
+      0,
+      0
+     ],
+     [
+      1.5,
+      1
+     ]
+    ]
+   }
+  },
+  {
+   "name": "Binary In",
+   "params": {
+    "charset": 6,
+    "characters": "01",
+    "speed": 40,
+    "progress": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ]
+    ]
+   }
+  },
+  {
+   "name": "Word Shuffle",
+   "params": {
+    "charset": 0,
+    "speed": 14,
+    "direction": 2,
+    "progress": [
+     [
+      0,
+      0
+     ],
+     [
+      1.2,
+      1
+     ]
+    ]
+   }
   }
  ]
 }

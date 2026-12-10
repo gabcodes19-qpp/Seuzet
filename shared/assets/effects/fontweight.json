@@ -15,5 +15,86 @@
    "max": 1000,
    "step": 1
   }
+ ],
+ "presets": [
+  {
+   "name": "Hairline",
+   "params": {
+    "weight": 100
+   }
+  },
+  {
+   "name": "Light Air",
+   "params": {
+    "weight": 300
+   }
+  },
+  {
+   "name": "Medium Focus",
+   "params": {
+    "weight": 500
+   }
+  },
+  {
+   "name": "Semi Bold",
+   "params": {
+    "weight": 600
+   }
+  },
+  {
+   "name": "Black Out",
+   "params": {
+    "weight": 900
+   }
+  },
+  {
+   "name": "Weight Rise",
+   "params": {
+    "weight": [
+     [
+      0,
+      300
+     ],
+     [
+      1.2,
+      900
+     ]
+    ]
+   }
+  },
+  {
+   "name": "Weight Fall",
+   "params": {
+    "weight": [
+     [
+      0,
+      900
+     ],
+     [
+      1.2,
+      300
+     ]
+    ]
+   }
+  },
+  {
+   "name": "Weight Pulse",
+   "params": {
+    "weight": [
+     [
+      0,
+      400
+     ],
+     [
+      0.4,
+      800
+     ],
+     [
+      0.9,
+      400
+     ]
+    ]
+   }
+  }
  ]
 }

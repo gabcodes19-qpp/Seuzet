@@ -50,5 +50,56 @@
    "max": 100,
    "step": 0.01
   }
+ ],
+ "presets": [
+  {
+   "name": "Film Countdown",
+   "params": {
+    "format": 0,
+    "source": 1
+   }
+  },
+  {
+   "name": "Music Video",
+   "params": {
+    "format": 3,
+    "source": 0
+   }
+  },
+  {
+   "name": "Frame Counter",
+   "params": {
+    "format": 5,
+    "source": 1
+   }
+  },
+  {
+   "name": "Short Clip",
+   "params": {
+    "format": 2,
+    "source": 0
+   }
+  },
+  {
+   "name": "Slow Clock",
+   "params": {
+    "format": 0,
+    "speed": 0.5
+   }
+  },
+  {
+   "name": "Double Time",
+   "params": {
+    "format": 1,
+    "speed": 2
+   }
+  },
+  {
+   "name": "Time Warp",
+   "params": {
+    "format": 3,
+    "speed": -1
+   }
+  }
  ]
 }

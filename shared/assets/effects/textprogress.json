@@ -182,6 +182,119 @@
      ]
     ]
    }
+  },
+  {
+   "name": "Cinematic Rise",
+   "params": {
+    "unit": 1,
+    "appearance": 2,
+    "distance": 70,
+    "softness": 2.5,
+    "progress": [
+     [
+      0,
+      0
+     ],
+     [
+      1.2,
+      1
+     ]
+    ]
+   }
+  },
+  {
+   "name": "Soft Focus",
+   "params": {
+    "unit": 1,
+    "appearance": 8,
+    "softness": 6,
+    "progress": [
+     [
+      0,
+      0
+     ],
+     [
+      1.4,
+      1
+     ]
+    ]
+   }
+  },
+  {
+   "name": "Center Grow",
+   "params": {
+    "unit": 0,
+    "direction": 2,
+    "appearance": 6,
+    "softness": 1.5,
+    "progress": [
+     [
+      0,
+      0
+     ],
+     [
+      0.9,
+      1
+     ]
+    ]
+   }
+  },
+  {
+   "name": "Letter Fall",
+   "params": {
+    "unit": 0,
+    "appearance": 3,
+    "distance": 45,
+    "softness": 2,
+    "progress": [
+     [
+      0,
+      0
+     ],
+     [
+      1.1,
+      1
+     ]
+    ]
+   }
+  },
+  {
+   "name": "Random Burst",
+   "params": {
+    "unit": 0,
+    "direction": 3,
+    "appearance": 0,
+    "softness": 1,
+    "seed": 7,
+    "progress": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ]
+    ]
+   }
+  },
+  {
+   "name": "Line Reveal",
+   "params": {
+    "unit": 2,
+    "appearance": 1,
+    "softness": 8,
+    "progress": [
+     [
+      0,
+      0
+     ],
+     [
+      1.6,
+      1
+     ]
+    ]
+   }
   }
  ]
 }

@@ -214,7 +214,7 @@ internal fun TextEditor(state: EditorState, ui: TextEditUi = remember { TextEdit
                     "font" -> Column(Modifier.padding(top = 42.dp).fillMaxWidth().background(TextControl).verticalScroll(rememberScrollState())) {
                         FontStrip(library, layer.font, Modifier,
                             onPick = { name -> scope.launch {
-                                if (library.resolve(name, download = true) == null && FontName.parse(name).source == "googlefonts") {
+                                if (library.resolve(name, download = true) == null && FontName.parse(name).network) {
                                     app.absentmotion.platform.Toast.makeText(context, context.getString(R.string.font_load_failed_body), app.absentmotion.platform.Toast.LENGTH_LONG).show()
                                 } else { library.remember(name); state.edit { it.update(layer.id, state.sampleMs) { l -> l.withFont(name).withoutStillFontAxes() } } }
                             } },
@@ -323,7 +323,7 @@ private fun FontStyleRows(state: EditorState, layer: Layer, library: FontLibrary
                 ThinSlider(at.toFloat(), { v ->
                     val pick = found.weights.getValue(stops[v.roundToInt().coerceIn(stops.indices)])
                     if (pick != layer.font) scope.launch {
-                        if (library.resolve(pick, download = true) == null && FontName.parse(pick).source == "googlefonts")
+                        if (library.resolve(pick, download = true) == null && FontName.parse(pick).network)
                             app.absentmotion.platform.Toast.makeText(context, context.getString(R.string.font_load_failed_body), app.absentmotion.platform.Toast.LENGTH_LONG).show()
                         else state.editSelected("font-weight") { it.withFont(pick) }
                     }

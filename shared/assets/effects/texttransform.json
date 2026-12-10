@@ -295,6 +295,133 @@
     "scaleBy": -1,
     "alpha": -1
    }
+  },
+  {
+   "name": "Elastic Drop",
+   "params": {
+    "start": 0,
+    "end": 0.25,
+    "position": [
+     0,
+     -90
+    ],
+    "offset": [
+     [
+      0,
+      0.25
+     ],
+     [
+      1.6,
+      -1
+     ]
+    ],
+    "curve": 1,
+    "smoothness": 0.3,
+    "alpha": -1
+   }
+  },
+  {
+   "name": "Slide Right In",
+   "params": {
+    "position": [
+     90,
+     0
+    ],
+    "offset": [
+     [
+      0,
+      0.2
+     ],
+     [
+      1.2,
+      -1
+     ]
+    ],
+    "curve": 1,
+    "alpha": -1,
+    "overlap": 0.5
+   }
+  },
+  {
+   "name": "Spin In",
+   "params": {
+    "rotation": -120,
+    "scaleBy": -1,
+    "offset": [
+     [
+      0,
+      0.2
+     ],
+     [
+      1.2,
+      -1
+     ]
+    ],
+    "curve": 3,
+    "alpha": -1
+   }
+  },
+  {
+   "name": "Flip Up",
+   "params": {
+    "rotation": 90,
+    "position": [
+     0,
+     40
+    ],
+    "offset": [
+     [
+      0,
+      0.2
+     ],
+     [
+      1.3,
+      -1
+     ]
+    ],
+    "curve": 1,
+    "alpha": -1
+   }
+  },
+  {
+   "name": "Cascade Left",
+   "params": {
+    "unit": 1,
+    "position": [
+     -70,
+     0
+    ],
+    "offset": [
+     [
+      0,
+      0.25
+     ],
+     [
+      1.4,
+      -1
+     ]
+    ],
+    "curve": 1,
+    "overlap": 0.3
+   }
+  },
+  {
+   "name": "Squash Pop",
+   "params": {
+    "scaleBy": -0.8,
+    "offset": [
+     [
+      0,
+      0.2
+     ],
+     [
+      1.0,
+      -1
+     ]
+    ],
+    "curve": 5,
+    "alpha": -1
+   }
   }
  ]
 }

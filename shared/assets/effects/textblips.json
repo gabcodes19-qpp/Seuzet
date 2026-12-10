@@ -149,6 +149,70 @@
     "speed": 14,
     "variation": 0.5
    }
+  },
+  {
+   "name": "Retro Arcade",
+   "params": {
+    "voice": 7,
+    "volume": 0.55,
+    "speed": 26,
+    "pitch": 1,
+    "variation": 2
+   }
+  },
+  {
+   "name": "Soft Typing",
+   "params": {
+    "voice": 1,
+    "volume": 0.35,
+    "speed": 34,
+    "variation": 0.6,
+    "pause": 0.12
+   }
+  },
+  {
+   "name": "Announcer",
+   "params": {
+    "voice": 2,
+    "pitch": -3,
+    "volume": 0.8,
+    "speed": 20,
+    "pause": 0.35
+   }
+  },
+  {
+   "name": "Squeaky Toy",
+   "params": {
+    "voice": 5,
+    "pitch": 6,
+    "volume": 0.5,
+    "speed": 52
+   }
+  },
+  {
+   "name": "Radio Bot",
+   "params": {
+    "voice": 4,
+    "pitch": -1,
+    "volume": 0.6,
+    "variation": 3
+   }
+  },
+  {
+   "name": "Mechanical",
+   "params": {
+    "voice": 6,
+    "speed": 30,
+    "variation": 0.8
+   }
+  },
+  {
+   "name": "Silent Cue",
+   "params": {
+    "voice": 0,
+    "volume": 0.5,
+    "reveal": false
+   }
   }
  ]
 }

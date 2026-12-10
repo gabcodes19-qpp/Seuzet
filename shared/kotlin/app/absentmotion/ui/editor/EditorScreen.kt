@@ -35,6 +35,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import kotlinx.coroutines.flow.MutableStateFlow
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.key
 import androidx.compose.runtime.SideEffect
@@ -623,6 +625,8 @@ private fun FontInstallOverlay(state: EditorState) {
     val busy = state.fontsDownloading || state.fontsApplying
     val failure = state.fontsDownloadError?.takeIf { it.isNotBlank() }
     if (!busy && failure == null) return
+    val fallback = remember { MutableStateFlow<app.absentmotion.fonts.FontProgress?>(null) }
+    val progress by (state.engine.fonts?.progress ?: fallback).collectAsState()
     Box(
         Modifier.fillMaxSize().background(Color(0xE6101317))
             .pointerInput(Unit) {
@@ -655,10 +659,20 @@ private fun FontInstallOverlay(state: EditorState) {
                 Modifier.padding(top = 8.dp), color = if (busy) Am.OnDarkDim else Color(0xFFFFB4A8), fontSize = 12.sp, lineHeight = 17.sp,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
+            if (state.fontsDownloading) {
+                progress?.takeIf { it.stage != app.absentmotion.fonts.FontStage.Ready && it.stage != app.absentmotion.fonts.FontStage.Failed }?.let { current ->
+                    Text(
+                        current.family,
+                        Modifier.padding(top = 12.dp), color = Am.OnDark, fontSize = 12.sp,
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, maxLines = 1,
+                    )
+                    FontProgressSteps(current, Modifier.padding(top = 4.dp))
+                }
+            }
             if (state.fontsDownloading && state.fontsDownloadTotal > 0) {
                 Text(
                     "${state.fontsDownloadDone} / ${state.fontsDownloadTotal}",
-                    Modifier.padding(top = 14.dp), color = Am.Accent, fontSize = 11.sp,
+                    Modifier.padding(top = 10.dp), color = Am.Accent, fontSize = 11.sp,
                     fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                 )
             }

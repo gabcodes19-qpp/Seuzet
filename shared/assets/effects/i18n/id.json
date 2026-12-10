@@ -2977,6 +2977,16 @@
         "weight": {
           "label": "Ketebalan"
         }
+      },
+      "presets": {
+        "hairline": "Hairline",
+        "light-air": "Light Air",
+        "medium-focus": "Medium Focus",
+        "semi-bold": "Semi Bold",
+        "black-out": "Black Out",
+        "weight-rise": "Weight Rise",
+        "weight-fall": "Weight Fall",
+        "weight-pulse": "Weight Pulse"
       }
     },
     "fourcolor": {
@@ -8645,7 +8655,14 @@
         "hero": "Pahlawan",
         "monster": "Monster",
         "robot": "Robot",
-        "typewriter": "Mesin Tik"
+        "typewriter": "Mesin Tik",
+        "retro-arcade": "Retro Arcade",
+        "soft-typing": "Soft Typing",
+        "announcer": "Announcer",
+        "squeaky-toy": "Squeaky Toy",
+        "radio-bot": "Radio Bot",
+        "mechanical": "Mechanical",
+        "silent-cue": "Silent Cue"
       }
     },
     "textpath": {
@@ -8698,6 +8715,14 @@
         "start": {
           "label": "Awal"
         }
+      },
+      "presets": {
+        "arch-title": "Arch Title",
+        "coin-ring": "Coin Ring",
+        "rainbow": "Rainbow",
+        "follow-below": "Follow Below",
+        "inverted-arc": "Inverted Arc",
+        "banner-curve": "Banner Curve"
       }
     },
     "textprogress": {
@@ -8762,7 +8787,13 @@
         "fade-in-by-word": "Pudar per kata",
         "pop-in": "Muncul pop",
         "slide-up-by-letter": "Geser naik per huruf",
-        "typewriter": "Mesin tik"
+        "typewriter": "Mesin tik",
+        "cinematic-rise": "Cinematic Rise",
+        "soft-focus": "Soft Focus",
+        "center-grow": "Center Grow",
+        "letter-fall": "Letter Fall",
+        "random-burst": "Random Burst",
+        "line-reveal": "Line Reveal"
       }
     },
     "textrandomizer": {
@@ -8819,7 +8850,13 @@
         }
       },
       "presets": {
-        "scramble": "Acak"
+        "scramble": "Acak",
+        "digital-decode": "Digital Decode",
+        "glitch-text": "Glitch Text",
+        "number-roll": "Number Roll",
+        "soft-scramble": "Soft Scramble",
+        "binary-in": "Binary In",
+        "word-shuffle": "Word Shuffle"
       }
     },
     "textshake": {
@@ -8885,7 +8922,13 @@
         "scared": "Ketakutan",
         "uneasy": "Gelisah",
         "wavy": "Bergelombang",
-        "wobbly": "Goyah"
+        "wobbly": "Goyah",
+        "earthquake": "Earthquake",
+        "breeze": "Breeze",
+        "heartbeat": "Heartbeat",
+        "orbit": "Orbit",
+        "rubber": "Rubber",
+        "typing-jitter": "Typing Jitter"
       }
     },
     "textspacing": {
@@ -8898,6 +8941,13 @@
         "linespacing": {
           "label": "Jarak Baris"
         }
+      },
+      "presets": {
+        "airy-title": "Airy Title",
+        "editorial": "Editorial",
+        "tight-stack": "Tight Stack",
+        "wide-track": "Wide Track",
+        "mono-grid": "Mono Grid"
       }
     },
     "texttransform": {
@@ -8993,7 +9043,13 @@
       },
       "presets": {
         "spin-cascade": "Putaran Beruntun",
-        "wave": "Gelombang"
+        "wave": "Gelombang",
+        "elastic-drop": "Elastic Drop",
+        "slide-right-in": "Slide Right In",
+        "spin-in": "Spin In",
+        "flip-up": "Flip Up",
+        "cascade-left": "Cascade Left",
+        "squash-pop": "Squash Pop"
       }
     },
     "threshold": {
@@ -9203,6 +9259,15 @@
         "speed": {
           "label": "Kecepatan"
         }
+      },
+      "presets": {
+        "film-countdown": "Film Countdown",
+        "music-video": "Music Video",
+        "frame-counter": "Frame Counter",
+        "short-clip": "Short Clip",
+        "slow-clock": "Slow Clock",
+        "double-time": "Double Time",
+        "time-warp": "Time Warp"
       }
     },
     "timequant": {

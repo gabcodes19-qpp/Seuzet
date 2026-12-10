@@ -12,6 +12,7 @@ import android.graphics.Typeface
 import android.graphics.fonts.Font
 import android.net.Uri
 import android.provider.OpenableColumns
+import androidx.compose.ui.text.font.FontFamily
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -57,6 +58,13 @@ class FontLibrary(context: Context) {
     private val downloadLocks = ConcurrentHashMap<String, Mutex>()
     private val fontRevision = MutableStateFlow(0L)
     val revision = fontRevision.asStateFlow()
+    private val progressFlow = MutableStateFlow<FontProgress?>(null)
+    /** Live, step-by-step state of the font currently being downloaded. */
+    val progress = progressFlow.asStateFlow()
+    private val composeFamilies = HashMap<String, FontFamily?>()
+    private var composeRevision = -1L
+    private val providerFonts = ConcurrentHashMap<FontProvider, List<GoogleFamily>>()
+    private val providerLock = Mutex()
     private val failed = ConcurrentHashMap<String, Long>()
     /** Last human-readable download/apply failure, shown by the editor overlay. */
     @Volatile var lastError: String? = null
@@ -99,6 +107,18 @@ class FontLibrary(context: Context) {
     }
     fun importedFonts(): List<FontName> = imported.listFiles()?.filter { it.isFile && !Files.isSymbolicLink(it.toPath()) && it.extension.lowercase() in ImportableSfntExtensions }
         ?.sortedByDescending { it.lastModified() }?.map { FontName("imported", it.name) } ?: emptyList()
+
+    private val styleCounts = ConcurrentHashMap<String, Pair<String, Int>>()
+
+    /** Number of weights in an imported family, cached until the file changes. */
+    fun importedStyleCount(name: String): Int {
+        val file = localFile(name) ?: return 1
+        val stamp = "${file.path}:${file.length()}:${file.lastModified()}"
+        styleCounts[name]?.takeIf { it.first == stamp }?.let { return it.second }
+        val count = runCatching { choices(name).weights.size }.getOrDefault(1).coerceAtLeast(1)
+        styleCounts[name] = stamp to count
+        return count
+    }
     private fun hash(text: String) = MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).joinToString("") { "%02x".format(it) }
     private fun cachedFile(name: String): File = File(cache, hash(name) + ".ttf")
     private val systemFiles: Map<String, List<File>> by lazy {
@@ -112,11 +132,141 @@ class FontLibrary(context: Context) {
             ?: files.first().nameWithoutExtension.substringBefore('-').replace(Regex("(?<=[a-z])(?=[A-Z])"), " "))
     }.filterNot { it.family.startsWith(".") }.distinctBy { familyKey(it.family) }.sortedWith(compareBy({ it.family.startsWith("Noto") }, { it.family.lowercase() }))
     private val googleList = File(this.context.cacheDir, "google-fonts.json")
+    private val fontsourceList = File(this.context.cacheDir, "fontsource-fonts.json")
+    private val fontshareList = File(this.context.cacheDir, "fontshare-fonts.json")
     private var googleListFailed = 0L
     suspend fun googleFonts(): List<GoogleFamily> = withContext(Dispatchers.IO) {
         if (System.currentTimeMillis() - googleListFailed < 60_000) return@withContext emptyList()
         GoogleFonts.load(googleList, System.currentTimeMillis()) { request(GoogleFonts.URL) { it.reader().readText() } }
             .also { if (it.isEmpty()) googleListFailed = System.currentTimeMillis() }
+    }
+
+    /**
+     * Catalogue for one of the browsable providers. Fresh data is cached on
+     * disk; when the network is unavailable the previous catalogue is used so
+     * already-downloaded fonts still have their names, categories and styles.
+     */
+    suspend fun providerFonts(provider: FontProvider): List<GoogleFamily> = withContext(Dispatchers.IO) {
+        providerFonts[provider]?.takeIf { it.isNotEmpty() }?.let { return@withContext it }
+        providerLock.withLock {
+            providerFonts[provider]?.takeIf { it.isNotEmpty() } ?: run {
+                val loaded = when (provider) {
+                    FontProvider.Google -> googleFonts()
+                    FontProvider.Fontsource -> FontProviders.load(provider, fontsourceList, System.currentTimeMillis()) {
+                        request(FontProviders.FONTSOURCE_URL) { it.reader().readText() }
+                    }
+                    FontProvider.Fontshare -> FontProviders.load(provider, fontshareList, System.currentTimeMillis()) {
+                        request(FontProviders.FONTSHARE_URL) { it.reader().readText() }
+                    }
+                }
+                if (loaded.isNotEmpty()) providerFonts[provider] = loaded
+                if (loaded.isNotEmpty()) backfillSavedMetadata(provider, loaded)
+                loaded
+            }
+        }
+    }
+
+    fun cachedProviderFonts(provider: FontProvider): List<GoogleFamily> = providerFonts[provider].orEmpty()
+
+    private val downloadFlags = ConcurrentHashMap<String, Boolean>()
+    private var downloadRevision = -1L
+
+    /** Cheap, revision-cached check for a downloaded variant; used by font cards while scrolling. */
+    fun hasDownload(name: String): Boolean {
+        val revision = fontRevision.value
+        synchronized(downloadFlags) {
+            if (revision != downloadRevision) {
+                downloadFlags.clear()
+                downloadRevision = revision
+            }
+            downloadFlags[name]?.let { return it }
+            return cachedFile(FontName.parse(name).xml).isFile.also { downloadFlags[name] = it }
+        }
+    }
+
+    private fun metaKey(source: String, family: String) = "$source|${GoogleFonts.key(family)}"
+
+    private fun backfillSavedMetadata(provider: FontProvider, families: List<GoogleFamily>) {
+        val saved = read("saved")
+        if (saved.isEmpty() || families.isEmpty()) return
+        val index = families.associateBy { GoogleFonts.key(it.family) }
+        var meta: JSONObject? = null
+        for (xml in saved) {
+            val font = FontName.parse(xml)
+            if (FontProvider.of(font.source) != provider) continue
+            val family = index[GoogleFonts.key(font.family)] ?: continue
+            val current = meta ?: savedMetadata().also { meta = it }
+            current.put(metaKey(font.source, font.family), FontProviders.storeFamily(family))
+        }
+        val current = meta ?: return
+        prefs.edit().putString("savedMeta", current.toString()).apply()
+    }
+
+    private fun savedMetadata(): JSONObject = runCatching {
+        JSONObject(prefs.getString("savedMeta", "{}")!!)
+    }.getOrDefault(JSONObject())
+
+    /** Metadata for a saved font survives catalogue eviction, so weights stay editable offline. */
+    private fun savedFamily(source: String, family: String): GoogleFamily? = runCatching {
+        savedMetadata().optJSONObject(metaKey(source, family))?.let { FontProviders.readFamily(it, source) }
+    }.getOrNull()
+
+    fun remoteFamily(source: String, family: String): GoogleFamily? = FontProvider.of(source)?.let { provider ->
+        providerFonts[provider]?.firstOrNull { GoogleFonts.key(it.family) == GoogleFonts.key(family) }
+    } ?: savedFamily(source, family)
+
+    /** Fonts downloaded by the user, newest first. Kept in app storage between launches. */
+    fun savedFonts(): List<FontEntry> {
+        val googleCatalog = FontCatalog.entries
+        return read("saved").mapNotNull { xml ->
+            val font = FontName.parse(xml)
+            if (!font.network || localFile(xml) == null) return@mapNotNull null
+            val remote = remoteFamily(font.source, font.family)
+            val matching = googleCatalog.filter { it.name.family == font.family && it.name.source == font.source }
+            val entry = matching.firstOrNull()
+            FontEntry(
+                font, remote?.category ?: entry?.category ?: 0, remote?.languages ?: entry?.languages ?: emptySet(),
+                saved = true,
+                styles = remote?.weights?.size ?: matching.map { it.name.weight }.distinct().size.coerceAtLeast(1),
+            )
+        }
+    }
+
+    private fun recordSaved(xml: String) {
+        val old = read("saved")
+        val font = FontName.parse(xml)
+        val family = remoteFamily(font.source, font.family)
+        if (xml in old && family == null) return
+        val editor = prefs.edit()
+        if (xml !in old) editor.putString("saved", JSONArray((listOf(xml) + old).take(400)).toString())
+        if (family != null) {
+            editor.putString("savedMeta", savedMetadata().put(metaKey(font.source, font.family), FontProviders.storeFamily(family)).toString())
+        }
+        editor.apply()
+    }
+
+    fun forgetSaved(xml: String) {
+        val font = FontName.parse(xml)
+        if (font.source == FontName.IMPORTED) return
+        cachedFile(xml).takeIf { it.isFile }?.delete()
+        val remaining = read("saved") - xml
+        val editor = prefs.edit()
+            .putString("saved", JSONArray(remaining).toString())
+            .putString("favourites", JSONArray(favourites - xml).toString())
+            .putString("recent", JSONArray(read("recent") - xml).toString())
+        val stillSaved = remaining.any {
+            val other = FontName.parse(it)
+            other.source == font.source && GoogleFonts.key(other.family) == GoogleFonts.key(font.family)
+        }
+        if (!stillSaved) {
+            val meta = savedMetadata()
+            if (meta.has(metaKey(font.source, font.family))) {
+                meta.remove(metaKey(font.source, font.family))
+                editor.putString("savedMeta", meta.toString())
+            }
+        }
+        editor.apply()
+        fontRevision.update { it + 1 }
     }
     private val systemFamilies = ConcurrentHashMap<String, List<Font>>()
     private val collectionFaces: Map<File, List<Font>> by lazy {
@@ -173,9 +323,12 @@ class FontLibrary(context: Context) {
     /** The family and style a scene reference really means once its file name is understood. */
     fun effectiveName(name: String): FontName = effectiveNames.getOrPut(name) {
         val font = FontName.parse(name)
+        // Provider families are used verbatim. Only Alight-style file names and
+        // Google references need the style-word stripping below.
+        if (font.source == FontName.FONTSOURCE || font.source == FontName.FONTSHARE) return@getOrPut font
         val guessed = googleGuess(font.family) ?: return@getOrPut font
-        if (font.source == "imported") guessed
-        else FontName("googlefonts", guessed.family,
+        if (font.source == FontName.IMPORTED) guessed
+        else FontName(font.source, guessed.family,
             if (guessed.weight != 400) guessed.weight else font.weight,
             guessed.italic || font.italic)
     }
@@ -232,8 +385,9 @@ class FontLibrary(context: Context) {
     }
 
     private fun localGoogleFile(font: FontName): File? {
-        bundledAsset(font)?.let { asset -> bundledFile(asset)?.let { return it } }
         cachedFile(font.xml).takeIf { it.isFile }?.let { return it }
+        if (font.source != FontName.GOOGLE) return null
+        bundledAsset(font)?.let { asset -> bundledFile(asset)?.let { return it } }
         cachedFile(font.family).takeIf { it.isFile }?.let { return it }
         if (Build.VERSION.SDK_INT >= 29) systemFont(font.xml)?.file?.takeIf { it.isFile }?.let { return it }
         val base = when (font.family) { "Roboto" -> "Roboto"; "Noto Serif" -> "NotoSerif"; "Droid Sans Mono" -> "DroidSansMono"; else -> return null }
@@ -348,6 +502,35 @@ class FontLibrary(context: Context) {
     private val faces = ConcurrentHashMap<String, Pair<String, Typeface>>()
     private val unloaded = ConcurrentHashMap.newKeySet<String>()
     fun cachedTypeface(name: String): Typeface? = faces[name]?.second
+
+    /**
+     * Reuses the Compose wrapper around a loaded face. Font grids recycle this
+     * for every visible card; rebuilding it caused needless recomposition and
+     * made scrolling the browser compete with the preview renderer.
+     */
+    @Synchronized
+    fun composeFamily(name: String): FontFamily? {
+        val current = fontRevision.value
+        if (current != composeRevision) {
+            composeFamilies.clear()
+            composeRevision = current
+        }
+        if (composeFamilies.containsKey(name)) return composeFamilies[name]
+        return runCatching { if (renderFile(name) != null) FontFamily(typeface(name)) else null }
+            .getOrNull().also { composeFamilies[name] = it }
+    }
+
+    private val upperOnly = ConcurrentHashMap<String, Pair<Long, Boolean>>()
+
+    /** Cached uppercase-only check; previews call this for every visible card. */
+    fun uppercaseOnly(name: String): Boolean {
+        val revision = fontRevision.value
+        upperOnly[name]?.takeIf { it.first == revision }?.let { return it.second }
+        val index = fontIndex(name)
+        val value = renderFile(name)?.let { app.absentmotion.fonts.uppercaseOnly(it, index) } ?: false
+        upperOnly[name] = revision to value
+        return value
+    }
     fun typefaceFellBack(name: String): Boolean = name in unloaded
     fun typeface(name: String): Typeface {
         val font = effectiveName(name)
@@ -375,14 +558,17 @@ class FontLibrary(context: Context) {
             importedFonts().mapNotNull { other -> localFile(other.xml)?.let { info(it, 0).second }?.takeIf { it.family == own.family && it.italic == own.italic }?.let { it.weight to other.xml } }
                 .sortedBy { it.second != name }.distinctBy { it.first }.toMap()
         } else {
+            val google = font.source == FontName.GOOGLE
             val folder = FontName.assetFolder(font.family)
-            val bundled = bundledNames.filter { it.startsWith("$folder/") && it.endsWith("Italic.ttf") == font.italic && "-Variable" !in it }.map { if ("Bold" in it) 700 else 400 }
-            val listed = FontCatalog.entries.filter { it.name.family == font.family && it.name.italic == font.italic }.map { it.name.weight }
-            val cached = (100..900 step 100).filter { cachedFile(FontName("googlefonts", font.family, it, font.italic).xml).isFile }
-            val device = if (Build.VERSION.SDK_INT >= 29) systemFiles[familyKey(font.family)].orEmpty().flatMap { file ->
+            val bundled = if (google) bundledNames.filter { it.startsWith("$folder/") && it.endsWith("Italic.ttf") == font.italic && "-Variable" !in it }.map { if ("Bold" in it) 700 else 400 } else emptyList()
+            val listed = if (google) FontCatalog.entries.filter { it.name.family == font.family && it.name.italic == font.italic }.map { it.name.weight }
+                else remoteFamily(font.source, font.family)?.weights.orEmpty()
+            val cached = (100..900 step 100).filter { cachedFile(FontName(font.source, font.family, it, font.italic).xml).isFile }
+            val device = if (google && Build.VERSION.SDK_INT >= 29) systemFiles[familyKey(font.family)].orEmpty().flatMap { file ->
                 collectionFaces[file] ?: listOfNotNull(runCatching { Font.Builder(file).build() }.getOrNull())
             }.filter { (it.style.slant == 1) == font.italic }.map { it.style.weight } else emptyList()
-            (bundled + listed + cached + device + font.weight).filter { it in 1..1000 }.distinct().associateWith { FontName("googlefonts", font.family, it, font.italic).xml }
+            (bundled + listed + cached + device + font.weight).filter { it in 1..1000 }.distinct()
+                .associateWith { FontName(font.source, font.family, it, font.italic).xml }
         }
         return FontChoices(axes, if (weights.size > 1) weights.toSortedMap() else emptyMap())
     }
@@ -455,24 +641,30 @@ class FontLibrary(context: Context) {
         // A font bundled by Alight can be missing from the package. Guess its
         // Google family from the file name so it can still be fetched.
         val font = effectiveName(name)
-        if (font.source == "imported" || !download) return@withContext null
-        val googleFont = font
-        val cachedName = googleFont.xml
+        if (!font.network || !download) return@withContext null
+        val cachedName = font.xml
         downloadLocks.getOrPut(cachedName) { Mutex() }.withLock {
             localFile(name)?.let { return@withLock it }
             localFile(cachedName)?.let { return@withLock it }
             if (System.currentTimeMillis() - (failed[name] ?: 0L) < 60_000) return@withLock null
             runCatching {
-                val css = styleCss(googleFont, text) ?: localFile(name)?.let { return@withLock it }
-                    ?: googleFonts().firstOrNull { GoogleFonts.key(it.family) == GoogleFonts.key(googleFont.family) }?.nearest(googleFont.weight, googleFont.italic)?.takeIf { it != googleFont }?.let { styleCss(it, text) }
-                    ?: error(AppText.get(R.string.font_err_unavailable))
-                val sourceUrl = fontUrl(css) ?: error(AppText.get(R.string.font_err_unavailable))
+                val urls = when (font.source) {
+                    FontName.GOOGLE -> googleUrls(font, text)
+                    FontName.FONTSOURCE -> fontsourceUrls(font, text)
+                    FontName.FONTSHARE -> fontshareUrls(font, text)
+                    else -> emptyList()
+                }
+                if (urls.isEmpty()) {
+                    localFile(name)?.let { return@withLock it }
+                    error(AppText.get(R.string.font_err_unavailable))
+                }
+                publish(font, FontStage.Download, 0, 0)
                 val temporary = File.createTempFile("download-", ".font", cache)
                 try {
-                    request(sourceUrl) { input -> temporary.outputStream().use { copyLimited(input, it) } }
-                    // Google usually serves TTF for our desktop-like user
-                    // agent, but some families/CDN edges answer with WOFF or
-                    // WOFF2. Unwrap those instead of failing validation.
+                    download(urls, temporary, font)
+                    // Most CDNs send SFNT, but some answer with WOFF or WOFF2.
+                    // Unwrap those instead of failing validation.
+                    publish(font, FontStage.Install)
                     val header = ByteArray(4)
                     tempHeader(temporary, header)
                     when (fontKind(header)) {
@@ -483,22 +675,138 @@ class FontLibrary(context: Context) {
                     checkFont(temporary)
                     val destination = cachedFile(cachedName)
                     check(temporary.renameTo(destination))
+                    recordSaved(cachedName)
                     lastError = null
                     fontRevision.update { it + 1 }
+                    publish(font, FontStage.Ready, 1, 1)
                     destination
                 } finally { temporary.delete() }
             }.onSuccess { failed.remove(name) }.getOrElse { failure ->
                 if (failure is app.absentmotion.platform.MobileDataRefused) mobileRefused = true
                 lastError = buildString {
-                    append(googleFont.family)
+                    append(font.family)
                     failure.message?.takeIf { it.isNotBlank() && it != "null" }?.let { append(": ").append(it.take(160)) }
                 }
                 failed[name] = System.currentTimeMillis()
+                publish(font, FontStage.Failed, error = lastError)
                 null
             }
         }
     }
     @Volatile private var mobileRefused = false
+
+    private fun publish(font: FontName, stage: FontStage, done: Long = 0, total: Long = 0, error: String? = null) {
+        progressFlow.value = FontProgress(font.family, font.source, stage, done, total, error)
+    }
+
+    private suspend fun googleUrls(font: FontName, text: String?): List<String> {
+        publish(font, FontStage.Lookup)
+        publish(font, FontStage.Styles)
+        val css = styleCss(font, text)
+            ?: googleFonts().firstOrNull { GoogleFonts.key(it.family) == GoogleFonts.key(font.family) }
+                ?.nearest(font.weight, font.italic)?.takeIf { it != font }?.let { styleCss(it, text) }
+            ?: return emptyList()
+        return listOfNotNull(fontUrl(css))
+    }
+
+    /**
+     * Fontsource publishes one npm package per family. The catalogue only
+     * carries the family id; the per-font endpoint knows the exact CDN paths
+     * (some families ship only WOFF2, others TTF). A defSubset fallback keeps
+     * the extra request optional.
+     */
+    private suspend fun fontsourceUrls(font: FontName, text: String?): List<String> {
+        publish(font, FontStage.Lookup)
+        val family = remoteFamily(font.source, font.family)
+        val id = family?.id?.takeIf { it.isNotBlank() }
+            ?: font.family.lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-')
+        publish(font, FontStage.Styles)
+        val detail = fontsourceDetail(id)
+        if (detail != null) {
+            val variants = detail.optJSONObject("variants")
+            val weights = variants?.keys()?.asSequence()?.mapNotNull { it.toIntOrNull() }?.toList().orEmpty()
+            if (weights.isNotEmpty()) {
+                val weight = weights.minByOrNull { kotlin.math.abs(it - font.weight) * 2 + if (it < font.weight) 1 else 0 } ?: font.weight
+                val styles = variants?.optJSONObject("$weight") ?: variants?.optJSONObject(weight.toString())
+                if (styles != null) {
+                    val style = if (font.italic && styles.has("italic")) "italic" else "normal"
+                    val subsets = styles.optJSONObject(style)
+                    val available = subsets?.keys()?.asSequence()?.toSet().orEmpty()
+                    val subset = FontProviders.subsetFor(text, available, family?.subset ?: detail.optString("defSubset", "latin"))
+                    val urls = subsets?.optJSONObject(subset)?.optJSONObject("url")
+                    val list = listOfNotNull(urls?.optString("ttf"), urls?.optString("woff2"), urls?.optString("woff"))
+                        .filter { it.isNotBlank() }
+                    if (list.isNotEmpty()) return list
+                }
+            }
+        }
+        val subset = FontProviders.subsetFor(text, family?.subsets.orEmpty(), family?.subset ?: "latin")
+        val weight = family?.weights?.minByOrNull { kotlin.math.abs(it - font.weight) * 2 + if (it < font.weight) 1 else 0 } ?: font.weight
+        val style = if (font.italic && family?.italics?.isNotEmpty() == true) "italic" else "normal"
+        val base = "https://cdn.jsdelivr.net/fontsource/fonts/$id@latest/$subset-$weight-$style"
+        return listOf("$base.ttf", "$base.woff2")
+    }
+
+    private suspend fun fontsourceDetail(id: String): JSONObject? = withContext(Dispatchers.IO) {
+        val cacheFile = File(context.cacheDir, "fontsource-${hash(id)}.json")
+        val fresh = cacheFile.isFile && System.currentTimeMillis() - cacheFile.lastModified() < 30L * 24 * 60 * 60 * 1000
+        if (fresh) runCatching { JSONObject(cacheFile.readText()) }.getOrNull()?.let { return@withContext it }
+        val fetched = runCatching {
+            request("https://api.fontsource.org/v1/fonts/$id") { it.reader().readText() }
+        }.getOrNull()
+        if (fetched != null) {
+            runCatching {
+                cacheFile.parentFile?.mkdirs()
+                cacheFile.writeText(fetched)
+                cacheFile.setLastModified(System.currentTimeMillis())
+            }
+            runCatching { JSONObject(fetched) }.getOrNull()
+        } else if (cacheFile.isFile) runCatching { JSONObject(cacheFile.readText()) }.getOrNull() else null
+    }
+
+    private suspend fun fontshareUrls(font: FontName, text: String?): List<String> {
+        publish(font, FontStage.Lookup)
+        val family = remoteFamily(font.source, font.family)
+        publish(font, FontStage.Styles)
+        if (family != null && family.styles.isNotEmpty()) {
+            val wantsItalic = font.italic && family.styles.any { it.italic }
+            val pool = family.styles.filter { it.italic == wantsItalic }.ifEmpty { family.styles }
+            val pick = pool.minByOrNull { kotlin.math.abs(it.weight - font.weight) * 2 + if (it.weight < font.weight) 1 else 0 }
+            if (pick != null && pick.url.isNotBlank()) {
+                return FontProviders.fileVariants(pick.url)
+            }
+        }
+        // The CSS endpoint is a reliable fallback when the catalogue had not
+        // been cached yet (for example, the first font chosen after install).
+        val slug = family?.id?.takeIf { it.isNotBlank() }
+            ?: font.family.lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-')
+        val css = runCatching {
+            request("https://api.fontshare.com/v2/css?f%5B%5D=$slug@${font.weight}${if (font.italic) "i" else ""}&display=swap") { it.reader().readText() }
+        }.getOrNull() ?: return emptyList()
+        val ttf = Regex("""url\((https://[^)]+\.ttf[^)]*)\)""").find(css)?.groupValues?.get(1)
+        val any = Regex("""url\((https://[^)]+)\)""").find(css)?.groupValues?.get(1)
+        return listOfNotNull(ttf ?: any)
+    }
+
+    private fun download(urls: List<String>, target: File, font: FontName) {
+        var lastFailure: Exception? = null
+        for (url in urls) {
+            try {
+                target.delete()
+                requestDownload(url) { input, total ->
+                    target.outputStream().use { output ->
+                        copyLimited(input, output, progress = { done, size -> publish(font, FontStage.Download, done, if (size > 0) size else total) })
+                    }
+                }
+                if (target.length() > 0) return
+            } catch (failure: Exception) {
+                if (failure is app.absentmotion.platform.MobileDataRefused) throw failure
+                lastFailure = failure
+                target.delete()
+            }
+        }
+        throw lastFailure ?: IOException(AppText.get(R.string.font_err_unavailable))
+    }
     private fun styleCss(font: FontName, text: String? = null): String? = runCatching {
         fun css(query: String) = request("https://fonts.googleapis.com/css2?family=${Uri.encode(font.family)}:ital,wght@${if (font.italic) 1 else 0},${font.weight}$query") { it.reader().readText() }
         val full = css("")
@@ -589,33 +897,87 @@ class FontLibrary(context: Context) {
         }
         return names.filter { resolve(it, download = false) == null }
     }
-    private fun <T> request(url: String, read: (java.io.InputStream) -> T): T {
+    private val allowedHosts = setOf(
+        "fonts.googleapis.com", "fonts.gstatic.com", "fonts.google.com",
+        "api.fontsource.org", "cdn.jsdelivr.net",
+        "api.fontshare.com", "cdn.fontshare.com",
+    )
+
+    private fun openConnection(url: String): HttpsURLConnection {
         val target = URL(url)
-        require(target.protocol == "https" && target.host in listOf("fonts.googleapis.com", "fonts.gstatic.com", "fonts.google.com"))
+        require(target.protocol == "https" && target.host in allowedHosts) { "Blocked font host: ${target.host}" }
         app.absentmotion.platform.MobileData.check(quiet = mobileRefused)
-        val connection = target.openConnection() as HttpsURLConnection
-        connection.instanceFollowRedirects = false
-        connection.connectTimeout = 10000
-        connection.readTimeout = 10000
-        connection.setRequestProperty("User-Agent", "Seuzet/1.0")
+        return (target.openConnection() as HttpsURLConnection).apply {
+            instanceFollowRedirects = false
+            connectTimeout = 12000
+            readTimeout = 15000
+            setRequestProperty("User-Agent", "Seuzet/1.0")
+        }
+    }
+
+    private fun <T> request(url: String, read: (java.io.InputStream) -> T): T {
+        val connection = openConnection(url)
         return try { check(connection.responseCode == 200); connection.inputStream.use(read) } finally { connection.disconnect() }
     }
-    private fun copyLimited(input: java.io.InputStream, output: java.io.OutputStream, limit: Int = MAX_FONT_BYTES) {
+
+    private fun requestDownload(url: String, read: (java.io.InputStream, Long) -> Unit) {
+        val connection = openConnection(url)
+        try {
+            val code = connection.responseCode
+            check(code == 200) { "HTTP $code" }
+            connection.inputStream.use { read(it, connection.contentLengthLong) }
+        } finally { connection.disconnect() }
+    }
+
+    private fun copyLimited(
+        input: java.io.InputStream,
+        output: java.io.OutputStream,
+        limit: Int = MAX_FONT_BYTES,
+        progress: ((Long, Long) -> Unit)? = null,
+    ) {
         val bytes = ByteArray(8192)
-        var total = 0
+        var total = 0L
+        var lastReport = 0L
         while (true) {
             val count = input.read(bytes)
             if (count < 0) break
             total += count
             if (total > limit) throw FontImportError(FontProblem.TooLarge)
             output.write(bytes, 0, count)
+            if (progress != null && total - lastReport >= 64 * 1024) {
+                lastReport = total
+                progress(total, -1)
+            }
         }
+        if (progress != null && total != lastReport) progress(total, -1)
     }
+}
+
+enum class FontStage { Lookup, Styles, Download, Install, Ready, Failed }
+
+/** Live state of the font download currently shown by the browser and editor overlay. */
+data class FontProgress(
+    val family: String = "",
+    val source: String = "",
+    val stage: FontStage = FontStage.Lookup,
+    val doneBytes: Long = 0,
+    val totalBytes: Long = 0,
+    val error: String? = null,
+) {
+    val fraction: Float?
+        get() = when {
+            stage == FontStage.Ready -> 1f
+            totalBytes > 0 -> (doneBytes.toFloat() / totalBytes).coerceIn(0f, 1f)
+            else -> null
+        }
+    val active: Boolean get() = stage != FontStage.Ready && stage != FontStage.Failed
 }
 
 class FontChoices(val axes: List<FontAxis>, val weights: Map<Int, String>)
 
-internal fun weightAxis(font: FontName, file: File?): Boolean = font.source != "imported" && file?.name?.contains("-Variable") == true
+internal fun weightAxis(font: FontName, file: File?): Boolean =
+    font.source != FontName.IMPORTED && file != null &&
+        (file.name.contains("-Variable") || runCatching { fontAxes(file, 0).any { it.tag == "wght" } }.getOrDefault(false))
 
 internal fun sameWriting(a: java.util.Locale, b: java.util.Locale): Boolean {
     fun script(l: java.util.Locale) = l.script.ifEmpty { if (l.language == "zh") if (l.country in setOf("TW", "HK", "MO")) "Hant" else "Hans" else "" }
