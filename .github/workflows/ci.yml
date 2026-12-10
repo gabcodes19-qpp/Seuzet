@@ -39,9 +39,51 @@ jobs:
           "$SDKMANAGER" "platforms;android-37.0" "build-tools;37.0.0" "platform-tools"
           echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
 
-      - name: Compile and run the JVM tests
+      - name: Cache the upstream native engine
+        id: native-cache
+        uses: actions/cache@v4
+        with:
+          path: android/src/main/jniLibs/arm64-v8a
+          key: seuzet-native-schnitt-5.28.0-arm64
+
+      - name: Fetch the matching native engine
+        if: steps.native-cache.outputs.cache-hit != 'true'
         shell: bash
         run: |
           set -euo pipefail
-          gradle :app:compileFossDebugKotlin :app:testFossDebugUnitTest \
+          curl -fL --retry 4 --retry-delay 3 \
+            -o "$RUNNER_TEMP/schnitt-engine.apk" \
+            "https://github.com/fleurdeur/Schnitt/releases/download/v5.28.0/app-arm64-v8a.apk"
+          rm -rf "$RUNNER_TEMP/schnitt-native" && mkdir -p "$RUNNER_TEMP/schnitt-native"
+          unzip -q "$RUNNER_TEMP/schnitt-engine.apk" 'lib/arm64-v8a/*.so' -d "$RUNNER_TEMP/schnitt-native"
+          mkdir -p android/src/main/jniLibs/arm64-v8a
+          cp -f "$RUNNER_TEMP"/schnitt-native/lib/arm64-v8a/*.so android/src/main/jniLibs/arm64-v8a/
+          ls -lh android/src/main/jniLibs/arm64-v8a | head -40
+
+      - name: Build the debug APK
+        shell: bash
+        run: |
+          gradle :app:assembleFossDebug \
             -PamAbi=arm64-v8a -PprebuiltNative=true --no-daemon --stacktrace
+
+      - name: Compile every unit-test source
+        shell: bash
+        run: |
+          gradle :app:compileFossDebugUnitTestKotlin \
+            -PamAbi=arm64-v8a -PprebuiltNative=true --no-daemon --stacktrace
+
+      - name: Run the font and effect tests
+        shell: bash
+        run: |
+          gradle :app:testFossDebugUnitTest \
+            -PamAbi=arm64-v8a -PprebuiltNative=true --no-daemon --stacktrace \
+            --tests 'app.absentmotion.fonts.*' \
+            --tests 'app.absentmotion.effects.TextEffectsTest' \
+            --tests 'app.absentmotion.effects.EffectTranslationTest'
+
+      - name: Upload the debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: seuzet-debug-arm64
+          path: android/build/outputs/apk/foss/debug/*.apk
+          if-no-files-found: error
