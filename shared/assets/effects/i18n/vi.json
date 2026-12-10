@@ -10995,6 +10995,45 @@
           "label": "Intensity"
         }
       }
+    },
+    "flick": {
+      "name": "Flick",
+      "description": "Biến lớp thành màu trắng như đèn flash của máy ảnh, một lần trong mỗi chu kỳ. Cường độ đặt độ sáng của đèn flash, Độ dài đặt thời gian đèn flash duy trì màu trắng và Tốc độ đặt tần suất đèn flash nhấp nháy. Tint mang lại màu sắc cho đèn flash.",
+      "params": {
+        "intensity": {
+          "label": "Cường độ"
+        },
+        "speed": {
+          "label": "Tốc độ"
+        },
+        "length": {
+          "label": "Chiều dài"
+        },
+        "tint": {
+          "label": "Pha màu"
+        }
+      }
+    },
+    "lightleak": {
+      "name": "Light Leak",
+      "description": "Quét ánh sáng ấm, không đều trên lớp giống như rò rỉ ánh sáng phim. Góc thay đổi hướng, Tốc độ đặt tốc độ trôi, Độ mềm hòa trộn ánh sáng và Tint đặt màu rò rỉ.",
+      "params": {
+        "angle": {
+          "label": "Góc"
+        },
+        "intensity": {
+          "label": "Cường độ"
+        },
+        "speed": {
+          "label": "Tốc độ"
+        },
+        "softness": {
+          "label": "sự mềm mại"
+        },
+        "tint": {
+          "label": "Pha màu"
+        }
+      }
     }
   }
 }

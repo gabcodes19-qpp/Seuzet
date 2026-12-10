@@ -1,0 +1,45 @@
+{
+ "id": "flick",
+ "name": "Flick",
+ "category": "color",
+ "since": "5.27.7",
+ "description": "Turns the layer white like a camera flash, once per cycle. Intensity sets how bright the flash is, Length sets how long it stays white, and Speed sets how often it flashes. Tint gives the flash a colour.",
+ "params": [
+  {
+   "id": "intensity",
+   "label": "Intensity",
+   "type": "float",
+   "default": 0.9,
+   "min": 0,
+   "max": 1,
+   "step": 0.01,
+   "percent": true
+  },
+  {
+   "id": "speed",
+   "label": "Speed",
+   "type": "float",
+   "default": 0.7,
+   "min": 0.1,
+   "max": 4,
+   "step": 0.01,
+   "unit": "Hz"
+  },
+  {
+   "id": "length",
+   "label": "Length",
+   "type": "float",
+   "default": 0.18,
+   "min": 0.02,
+   "max": 0.6,
+   "step": 0.01
+  },
+  {
+   "id": "tint",
+   "label": "Tint",
+   "type": "color",
+   "default": "#ffffff"
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float intensity;\nuniform float speed;\nuniform float length;\nlayout(color) uniform half4 tint;\nhalf4 main(float2 p) {\n    half4 src = image.eval(p);\n    if (src.a <= 0.0) return src;\n    float phase = fract(time * max(speed, 0.001));\n    float flash = 1.0 - smoothstep(0.0, max(length, 0.001), phase);\n    flash *= flash;\n    float3 lit = mix(float3(src.rgb), float3(tint.rgb) * float(src.a), flash * intensity);\n    return half4(half3(lit), src.a);\n}\n"
+}

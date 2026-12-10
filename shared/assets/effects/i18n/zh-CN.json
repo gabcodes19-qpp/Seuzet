@@ -10995,6 +10995,45 @@
           "label": "Intensity"
         }
       }
+    },
+    "flick": {
+      "name": "Flick",
+      "description": "像相机闪光灯一样将图层变白，每个周期一次。强度设置闪光的亮度，长度设置保持白色的时间长度，速度设置闪光的频率。色调赋予闪光灯一种颜色。",
+      "params": {
+        "intensity": {
+          "label": "强度"
+        },
+        "speed": {
+          "label": "速度"
+        },
+        "length": {
+          "label": "长度"
+        },
+        "tint": {
+          "label": "色调"
+        }
+      }
+    },
+    "lightleak": {
+      "name": "Light Leak",
+      "description": "将温暖、不均匀的光线扫过图层，就像胶片漏光一样。角度改变方向，速度设置漂移的速度，柔和度混合发光，色调设置泄漏颜色。",
+      "params": {
+        "angle": {
+          "label": "角度"
+        },
+        "intensity": {
+          "label": "强度"
+        },
+        "speed": {
+          "label": "速度"
+        },
+        "softness": {
+          "label": "柔软度"
+        },
+        "tint": {
+          "label": "色调"
+        }
+      }
     }
   }
 }

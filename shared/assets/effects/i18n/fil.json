@@ -10995,6 +10995,45 @@
           "label": "Intensity"
         }
       }
+    },
+    "flick": {
+      "name": "Flick",
+      "description": "Pinapaputi ang layer na parang flash ng camera, isang beses bawat cycle. Itinatakda ng intensity kung gaano kaliwanag ang flash, Ang haba ay nagtatakda kung gaano ito katagal mananatiling puti, at ang Bilis ay nagtatakda kung gaano ito kadalas kumikislap. Ang tint ay nagbibigay ng kulay sa flash.",
+      "params": {
+        "intensity": {
+          "label": "Intensity"
+        },
+        "speed": {
+          "label": "Bilis"
+        },
+        "length": {
+          "label": "Ang haba"
+        },
+        "tint": {
+          "label": "Tint"
+        }
+      }
+    },
+    "lightleak": {
+      "name": "Light Leak",
+      "description": "Nagwawalis ng mainit, hindi pantay na liwanag sa buong layer tulad ng isang film light leak. Binabago ng anggulo ang direksyon, Itinatakda ng Bilis kung gaano ito kabilis mag-drift, Pinagsasama ng lambot ang glow, at itinatakda ng Tint ang kulay ng tumagas.",
+      "params": {
+        "angle": {
+          "label": "anggulo"
+        },
+        "intensity": {
+          "label": "Intensity"
+        },
+        "speed": {
+          "label": "Bilis"
+        },
+        "softness": {
+          "label": "Kalambutan"
+        },
+        "tint": {
+          "label": "Tint"
+        }
+      }
     }
   }
 }

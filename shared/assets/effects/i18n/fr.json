@@ -10995,6 +10995,45 @@
           "label": "Intensity"
         }
       }
+    },
+    "flick": {
+      "name": "Flick",
+      "description": "Rend le calque blanc comme un flash d'appareil photo, une fois par cycle. L'intensité définit la luminosité du flash, la longueur définit la durée pendant laquelle il reste blanc et la vitesse définit la fréquence à laquelle il clignote. La teinte donne une couleur au flash.",
+      "params": {
+        "intensity": {
+          "label": "Intensité"
+        },
+        "speed": {
+          "label": "Vitesse"
+        },
+        "length": {
+          "label": "Longueur"
+        },
+        "tint": {
+          "label": "Teinte"
+        }
+      }
+    },
+    "lightleak": {
+      "name": "Light Leak",
+      "description": "Balaie une lumière chaude et inégale sur le calque comme une fuite de lumière de film. L'angle change la direction, la vitesse définit la vitesse à laquelle il dérive, la douceur mélange la lueur et la teinte définit la couleur de la fuite.",
+      "params": {
+        "angle": {
+          "label": "Angle"
+        },
+        "intensity": {
+          "label": "Intensité"
+        },
+        "speed": {
+          "label": "Vitesse"
+        },
+        "softness": {
+          "label": "Douceur"
+        },
+        "tint": {
+          "label": "Teinte"
+        }
+      }
     }
   }
 }

@@ -10995,6 +10995,45 @@
           "label": "Intensity"
         }
       }
+    },
+    "flick": {
+      "name": "Flick",
+      "description": "Torna a camada branca como o flash de uma câmera, uma vez por ciclo. A intensidade define o brilho do flash, o comprimento define por quanto tempo ele permanece branco e a velocidade define a frequência com que pisca. A tonalidade dá uma cor ao flash.",
+      "params": {
+        "intensity": {
+          "label": "Intensidade"
+        },
+        "speed": {
+          "label": "Velocidade"
+        },
+        "length": {
+          "label": "Comprimento"
+        },
+        "tint": {
+          "label": "Matiz"
+        }
+      }
+    },
+    "lightleak": {
+      "name": "Light Leak",
+      "description": "Varre luz quente e irregular pela camada como um vazamento de luz de filme. O ângulo muda a direção, a velocidade define a rapidez com que ele flutua, a suavidade combina o brilho e a tonalidade define a cor do vazamento.",
+      "params": {
+        "angle": {
+          "label": "Ângulo"
+        },
+        "intensity": {
+          "label": "Intensidade"
+        },
+        "speed": {
+          "label": "Velocidade"
+        },
+        "softness": {
+          "label": "Suavidade"
+        },
+        "tint": {
+          "label": "Matiz"
+        }
+      }
     }
   }
 }

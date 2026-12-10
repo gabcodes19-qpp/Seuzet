@@ -53,6 +53,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import app.absentmotion.ai.AiAction
 import app.absentmotion.ai.AiTools
 import app.absentmotion.ai.applyToEffect
@@ -219,6 +221,7 @@ private fun BrowserBody(state: EditorState, pickFile: () -> Unit) {
     val officialPacks = remember(context) { officialEffectPacks(context) }
     var searching by remember { mutableStateOf(false) }
     var helpPage by remember { mutableStateOf<String?>(null) }
+    var guideOpen by remember { mutableStateOf(false) }
     var captionClip by remember { mutableStateOf<Long?>(null) }
     var query by remember { mutableStateOf("") }
     var detail by remember { mutableStateOf(state.effectDetail?.let(catalog::find)) }
@@ -427,6 +430,9 @@ private fun BrowserBody(state: EditorState, pickFile: () -> Unit) {
     if (recommended.isNotEmpty()) shownRecommended[0] = recommended.map { it.id }
     Column(Modifier.fillMaxSize().background(BrowserBg).systemBarsPadding().then(if (deskLayout) Modifier.focusRequester(rootFocus).onKeyEvent(::browserKey).focusable() else Modifier)) {
         helpPage?.let { page -> HelpScreen(page) { helpPage = null } }
+        if (guideOpen) Dialog(onDismissRequest = { guideOpen = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+            EffectGuide(catalog, onClose = { guideOpen = false }) { effect -> guideOpen = false; state.effectDetail = null; detail = effect }
+        }
         if (deskLayout) Row(Modifier.fillMaxWidth().height(52.dp).padding(start = 8.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             if (stepping) DeskIcon(ChromeIcons.Back, stringResource(R.string.topbar_back), action = ::back)
             Text(if (searching) stringResource(R.string.effectbrowser_title) else heading, Modifier.weight(1f).padding(start = if (stepping) 4.dp else 12.dp, end = 12.dp), color = Am.OnDark, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -447,7 +453,10 @@ private fun BrowserBody(state: EditorState, pickFile: () -> Unit) {
             }
             else Text(heading, Modifier.weight(1f), color = Am.OnDark, fontSize = 17.sp, textAlign = TextAlign.Center, maxLines = 1)
             if (audio) Spacer(Modifier.size(44.dp))
-            else BrowserButton(EffectIcons.Search, stringResource(R.string.home_search), { state.effectDetail = null; detail = null; searching = true })
+            else {
+                BrowserButton(ExportIcons.Help, stringResource(R.string.effects_guide), { guideOpen = true })
+                BrowserButton(EffectIcons.Search, stringResource(R.string.home_search), { state.effectDetail = null; detail = null; searching = true })
+            }
             BrowserButton(app.absentmotion.ui.home.HomeIcons.Upload, stringResource(R.string.effects_import), { aexPicker.launch(arrayOf("*/*")) })
         }
         val detailPane: @Composable () -> Unit = {
@@ -664,6 +673,46 @@ internal val AudioOrder = listOf(FxKind.Reverb, FxKind.Echo, FxKind.Eq, FxKind.L
 
 private val BrowserBg get() = Am.Field
 private val RecommendedBg get() = Am.PanelInset
+
+@Composable
+private fun EffectGuide(catalog: EffectCatalog, onClose: () -> Unit, onPick: (EffectDefinition) -> Unit) {
+    var query by remember { mutableStateOf("") }
+    val found = remember(catalog, query) {
+        catalog.definitions
+            .filter { query.isBlank() || matchesSearch(query, it.name, it.description, it.category.orEmpty()) }
+            .sortedWith(compareBy({ it.category.orEmpty() }, { it.name.lowercase() }))
+    }
+    Column(Modifier.fillMaxSize().background(BrowserBg).systemBarsPadding()) {
+        Row(Modifier.fillMaxWidth().height(50.dp).background(Am.Panel), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(44.dp).clickable(onClick = onClose), contentAlignment = Alignment.Center) {
+                Icon(EffectIcons.Close, stringResource(R.string.action_close), Modifier.size(20.dp), tint = Am.OnDark)
+            }
+            Text(stringResource(R.string.effects_guide), Modifier.weight(1f), color = Am.OnDark, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        }
+        Text(stringResource(R.string.effects_guide_hint), Modifier.padding(horizontal = 16.dp, vertical = 8.dp), color = Am.Caption, fontSize = 12.sp)
+        SearchField(query, { query = it }, Modifier.fillMaxWidth().padding(horizontal = 12.dp).height(38.dp), hint = stringResource(R.string.effects_guide_search), background = Am.Field)
+        if (found.isEmpty()) {
+            Text(stringResource(R.string.effects_guide_empty), Modifier.fillMaxWidth().padding(24.dp), color = Am.OnDarkDim, fontSize = 13.sp, textAlign = TextAlign.Center)
+        } else LazyVerticalGrid(GridCells.Fixed(1), Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(12.dp)) {
+            items(found, key = { it.id }) { effect ->
+                Column(
+                    Modifier.fillMaxWidth().padding(bottom = 8.dp).clip(RoundedCornerShape(10.dp)).background(Am.Card)
+                        .clickable { onPick(effect) }.padding(12.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(effect.name, Modifier.weight(1f), color = Am.OnDark, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                        Text(effect.category.orEmpty().replaceFirstChar { it.uppercase() }, color = Am.Caption, fontSize = 10.sp)
+                    }
+                    Text(effect.description, Modifier.padding(top = 3.dp), color = Am.OnDarkDim, fontSize = 11.sp, lineHeight = 16.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                    if (effect.params.isNotEmpty()) Text(
+                        stringResource(R.string.effects_guide_settings, effect.params.joinToString(" · ") { it.label }),
+                        Modifier.padding(top = 5.dp), color = Am.Faint, fontSize = 10.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+    }
+}
 
 @Composable
 private fun BrowserButton(icon: ImageVector, description: String, onClick: () -> Unit) {

@@ -120,7 +120,13 @@ private val Tabs = listOf(
 
 @Composable
 internal fun AddPopup(state: EditorState, modifier: Modifier = Modifier, library: AddLibrary, side: (@Composable (content: @Composable () -> Unit, rail: @Composable () -> Unit) -> Unit)? = null) {
-    var selectedTab by remember { mutableIntStateOf(0) }
+    var selectedTab by remember { mutableIntStateOf(state.requestedAddTab ?: 0) }
+    LaunchedEffect(state.requestedAddTab) {
+        state.requestedAddTab?.let { wanted ->
+            if (wanted != selectedTab) selectedTab = wanted
+            state.requestedAddTab = null
+        }
+    }
     BackHandler(side == null && state.toolOpen == 0) { state.addOpen = false }
     if (side != null) {
         side({

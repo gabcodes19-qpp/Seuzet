@@ -3643,4 +3643,27 @@
     <string name="a11y_crop_page_effect">ফসলের প্রভাব</string>
     <string name="a11y_crop_page_real">ছবি কাটা</string>
     <string name="crop_real_unavailable">আসল ক্রপ শুধুমাত্র ইমেজ এবং ভিডিও লেয়ারে কাজ করে।</string>
+    <string name="settings_editor_layout">সম্পাদক লেআউট</string>
+    <string name="settings_editor_layout_am">এএম (ক্লাসিক)</string>
+    <string name="settings_editor_layout_capcut">ক্যাপকাট শৈলী</string>
+    <string name="feature_kenburns">কেন বার্নস</string>
+    <string name="feature_kenburns_done">কেন বার্নস গতি যোগ করা হয়েছে</string>
+    <string name="feature_echo">ইকো ট্রেইল</string>
+    <string name="feature_echo_done">ইকো ট্রেইল যোগ করা হয়েছে</string>
+    <string name="feature_palette">রঙের গল্প</string>
+    <string name="feature_palette_done">কালার স্টোরি প্যালেট যোগ করা হয়েছে</string>
+    <string name="feature_palette_failed">এই ফটো থেকে রং পড়া যায়নি</string>
+    <string name="capcut_cutout">কাটআউট</string>
+    <string name="effects_guide">প্রতিটি প্রভাব কি করে</string>
+    <string name="effects_guide_hint">প্রতিটি প্রভাব এবং সরল শব্দে প্রিসেট</string>
+    <string name="effects_guide_search">অনুসন্ধান প্রভাব</string>
+    <string name="effects_guide_empty">এই অনুসন্ধানের সাথে কোন প্রভাব মেলে না।</string>
+    <string name="effects_guide_settings">সেটিংস: %1$s</string>
+    <string name="font_commercial_title">বাণিজ্যিক ফন্ট?</string>
+    <string name="font_commercial_body">%1$s গুগল ফন্ট, ফন্টসোর্স বা ফন্টশেয়ারে নেই। আপনি যদি এটির মালিক হন তবে ফন্ট ফাইলটি আমদানি করুন, অথবা একটি খোলা লুকলাইক চেষ্টা করুন।</string>
+    <string name="font_import_file">ফন্ট ফাইল আমদানি করুন</string>
+    <string name="font_find_online">এটি অনলাইনে খুঁজুন</string>
+    <string name="font_try_similar">একটি অনুরূপ খোলা ফন্ট চেষ্টা করুন</string>
+    <string name="font_err_commercial">%1$s খোলা ফন্ট লাইব্রেরিতে পাওয়া যায়নি। এটি একটি বাণিজ্যিক ফন্ট হতে পারে; এর ফাইল আমদানি করুন বা অনুরূপ ফন্ট ব্যবহার করুন।</string>
+    <string name="fonts_missing_similar">অনুরূপ খোলা ফন্ট: %1$s</string>
 </resources>

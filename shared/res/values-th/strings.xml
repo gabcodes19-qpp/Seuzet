@@ -3600,4 +3600,27 @@
     <string name="a11y_crop_page_effect">ครอบตัดเอฟเฟกต์</string>
     <string name="a11y_crop_page_real">ครอบตัดรูปภาพ</string>
     <string name="crop_real_unavailable">การครอบตัดจริงใช้ได้กับเลเยอร์รูปภาพและวิดีโอเท่านั้น</string>
+    <string name="settings_editor_layout">เค้าโครงตัวแก้ไข</string>
+    <string name="settings_editor_layout_am">เช้า (คลาสสิค)</string>
+    <string name="settings_editor_layout_capcut">สไตล์แคปคัท</string>
+    <string name="feature_kenburns">เคน เบิร์นส์</string>
+    <string name="feature_kenburns_done">เพิ่มการเคลื่อนไหวของ Ken Burns</string>
+    <string name="feature_echo">เอคโค่ เทรล</string>
+    <string name="feature_echo_done">เพิ่มเส้นทาง Echo แล้ว</string>
+    <string name="feature_palette">เรื่องสี</string>
+    <string name="feature_palette_done">เพิ่มจานสีเรื่องแล้ว</string>
+    <string name="feature_palette_failed">ไม่สามารถอ่านสีจากรูปภาพนี้ได้</string>
+    <string name="capcut_cutout">คัตเอาท์</string>
+    <string name="effects_guide">แต่ละเอฟเฟกต์ทำหน้าที่อะไร</string>
+    <string name="effects_guide_hint">ทุกเอฟเฟกต์และพรีเซ็ตเป็นคำพูดธรรมดา</string>
+    <string name="effects_guide_search">เอฟเฟกต์การค้นหา</string>
+    <string name="effects_guide_empty">ไม่มีเอฟเฟกต์ที่ตรงกับการค้นหานี้</string>
+    <string name="effects_guide_settings">การตั้งค่า: %1$s</string>
+    <string name="font_commercial_title">แบบอักษรเชิงพาณิชย์?</string>
+    <string name="font_commercial_body">%1$s ไม่ได้อยู่ใน Google Fonts, Fontsource หรือ Fontshare นำเข้าไฟล์ฟอนต์หากคุณเป็นเจ้าของ หรือลองใช้ไฟล์ฟอนต์ที่เหมือนกัน</string>
+    <string name="font_import_file">นำเข้าไฟล์ฟอนต์</string>
+    <string name="font_find_online">ค้นหาได้ทางออนไลน์</string>
+    <string name="font_try_similar">ลองใช้แบบอักษรเปิดที่คล้ายกัน</string>
+    <string name="font_err_commercial">ไม่พบ %1$s ในไลบรารีแบบอักษรแบบเปิด อาจเป็นแบบอักษรเชิงพาณิชย์ นำเข้าไฟล์หรือใช้แบบอักษรที่คล้ายกัน</string>
+    <string name="fonts_missing_similar">แบบอักษรเปิดที่คล้ายกัน: %1$s</string>
 </resources>

@@ -10995,6 +10995,45 @@
           "label": "Intensity"
         }
       }
+    },
+    "flick": {
+      "name": "Flick",
+      "description": "Mengubah lapisan menjadi putih seperti flash kamera, satu kali per siklus. Intensitas mengatur seberapa terang lampu kilat, Panjang mengatur berapa lama lampu tetap putih, dan Kecepatan mengatur seberapa sering lampu berkedip. Tint memberi warna pada flash.",
+      "params": {
+        "intensity": {
+          "label": "Intensitas"
+        },
+        "speed": {
+          "label": "Kecepatan"
+        },
+        "length": {
+          "label": "Panjangnya"
+        },
+        "tint": {
+          "label": "Warna"
+        }
+      }
+    },
+    "lightleak": {
+      "name": "Light Leak",
+      "description": "Menyapu cahaya hangat dan tidak merata melintasi lapisan seperti kebocoran cahaya film. Sudut mengubah arah, Kecepatan mengatur seberapa cepat gerakannya, Kelembutan memadukan cahaya, dan Warna mengatur warna kebocoran.",
+      "params": {
+        "angle": {
+          "label": "Sudut"
+        },
+        "intensity": {
+          "label": "Intensitas"
+        },
+        "speed": {
+          "label": "Kecepatan"
+        },
+        "softness": {
+          "label": "Kelembutan"
+        },
+        "tint": {
+          "label": "Warna"
+        }
+      }
     }
   }
 }

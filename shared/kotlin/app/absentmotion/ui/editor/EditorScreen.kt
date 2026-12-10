@@ -222,6 +222,7 @@ private fun EditorBody(state: EditorState, onExit: () -> Unit) {
         when {
             landscapePhone -> LandscapeEditorBody(state, onExit, addLibrary)
             wide -> WideEditorBody(state, onExit, addLibrary)
+            state.settings.editorMode == 1 -> CapCutEditorBody(state, onExit, addLibrary)
             else -> PhoneEditorBody(state, onExit, addLibrary)
         }
         SlideOver(state.effectBrowserOpen) { PhoneScreen(fillWidth = if (!deskLayout && app.absentmotion.ui.adaptive.adaptiveWindowIsWide()) 0.dp else if (wide && LocalConfiguration.current.screenWidthDp >= 900) Dp.Infinity else 720.dp) { app.absentmotion.ui.editor.effects.EffectBrowser(state) } }
@@ -694,12 +695,17 @@ private fun FontDownloadCheck(state: EditorState) {
         family.substringBeforeLast('.').ifBlank { raw }
     }.distinct()
     val links = androidx.compose.ui.platform.LocalUriHandler.current
+    val similar = names.flatMap { app.absentmotion.fonts.FontSubstitutes.suggest(it) }.distinct().take(6)
     androidx.compose.material3.AlertDialog(
         onDismissRequest = { state.missingFontsAsk = emptyList() },
         title = { Text(stringResource(R.string.fonts_missing_title), color = Am.OnDark) },
         text = {
             Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) {
                 Text(stringResource(R.string.fonts_missing_body, names.joinToString("\n")), color = Am.OnDark)
+                if (similar.isNotEmpty()) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(stringResource(R.string.fonts_missing_similar, similar.joinToString(", ")), color = Am.Accent, fontSize = 12.sp)
+                }
                 Spacer(Modifier.height(10.dp))
                 Text(
                     stringResource(R.string.fonts_missing_sources),

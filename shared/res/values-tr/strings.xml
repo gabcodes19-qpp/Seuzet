@@ -3643,4 +3643,27 @@
     <string name="a11y_crop_page_effect">Kırpma efekti</string>
     <string name="a11y_crop_page_real">Resmi kırp</string>
     <string name="crop_real_unavailable">Gerçek kırpma yalnızca görüntü ve video katmanlarında çalışır.</string>
+    <string name="settings_editor_layout">Düzenleyici düzeni</string>
+    <string name="settings_editor_layout_am">AM (klasik)</string>
+    <string name="settings_editor_layout_capcut">CapCut stili</string>
+    <string name="feature_kenburns">Ken Burns</string>
+    <string name="feature_kenburns_done">Ken Burns\'ün hareketi eklendi</string>
+    <string name="feature_echo">Yankı Yolu</string>
+    <string name="feature_echo_done">Yankı izi eklendi</string>
+    <string name="feature_palette">Renk Hikayesi</string>
+    <string name="feature_palette_done">Renk Hikayesi paleti eklendi</string>
+    <string name="feature_palette_failed">Bu fotoğraftaki renkler okunamadı</string>
+    <string name="capcut_cutout">Kesim</string>
+    <string name="effects_guide">Her bir efekt ne işe yarar?</string>
+    <string name="effects_guide_hint">Basit kelimelerle her efekt ve ön ayar</string>
+    <string name="effects_guide_search">Arama efektleri</string>
+    <string name="effects_guide_empty">Bu aramayla eşleşen efekt yok.</string>
+    <string name="effects_guide_settings">Ayarlar: %1$s</string>
+    <string name="font_commercial_title">Ticari yazı tipi mi?</string>
+    <string name="font_commercial_body">%1$s Google Fonts, Fontsource veya Fontshare\'de değil. Yazı tipi dosyası size aitse içe aktarın veya açık bir benzerini deneyin.</string>
+    <string name="font_import_file">Yazı tipi dosyasını içe aktar</string>
+    <string name="font_find_online">Çevrimiçi bulun</string>
+    <string name="font_try_similar">Benzer bir açık yazı tipini deneyin</string>
+    <string name="font_err_commercial">Açık yazı tipi kitaplıklarında %1$s bulunamadı. Ticari bir yazı tipi olabilir; dosyasını içe aktarın veya benzer bir yazı tipi kullanın.</string>
+    <string name="fonts_missing_similar">Benzer açık yazı tipleri: %1$s</string>
 </resources>

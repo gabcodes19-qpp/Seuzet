@@ -3686,4 +3686,27 @@
     <string name="a11y_crop_page_effect">Efecto cultivo</string>
     <string name="a11y_crop_page_real">Recortar imagen</string>
     <string name="crop_real_unavailable">El recorte real solo funciona en capas de imágenes y videos.</string>
+    <string name="settings_editor_layout">Diseño del editor</string>
+    <string name="settings_editor_layout_am">AM (clásico)</string>
+    <string name="settings_editor_layout_capcut">Estilo CapCut</string>
+    <string name="feature_kenburns">Ken Burns</string>
+    <string name="feature_kenburns_done">Se agregó la moción de Ken Burns</string>
+    <string name="feature_echo">Sendero del eco</string>
+    <string name="feature_echo_done">Se agregó rastro de eco</string>
+    <string name="feature_palette">Historia de color</string>
+    <string name="feature_palette_done">Se agregó la paleta Color Story</string>
+    <string name="feature_palette_failed">No se pudieron leer los colores de esta foto.</string>
+    <string name="capcut_cutout">recorte</string>
+    <string name="effects_guide">¿Qué hace cada efecto?</string>
+    <string name="effects_guide_hint">Cada efecto y preset en palabras sencillas.</string>
+    <string name="effects_guide_search">Efectos de búsqueda</string>
+    <string name="effects_guide_empty">Ningún efecto coincide con esta búsqueda.</string>
+    <string name="effects_guide_settings">Configuración: %1$s</string>
+    <string name="font_commercial_title">¿Fuente comercial?</string>
+    <string name="font_commercial_body">%1$s no está en Google Fonts, Fontsource o Fontshare. Importe el archivo de fuente si lo posee, o pruebe con uno abierto similar.</string>
+    <string name="font_import_file">Importar archivo de fuente</string>
+    <string name="font_find_online">Encuéntralo en línea</string>
+    <string name="font_try_similar">Pruebe una fuente abierta similar</string>
+    <string name="font_err_commercial">%1$s no se encontró en las bibliotecas de fuentes abiertas. Puede ser una fuente comercial; importe su archivo o utilice una fuente similar.</string>
+    <string name="fonts_missing_similar">Fuentes abiertas similares: %1$s</string>
 </resources>

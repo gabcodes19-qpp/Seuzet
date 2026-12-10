@@ -304,6 +304,9 @@ internal fun CustomizationRows(settings: AppSettings) {
 @Composable
 internal fun EditorRows(settings: AppSettings) {
     DurationRow(settings)
+    ChoicesBlock(R.string.settings_editor_layout) {
+        Choices(listOf(R.string.settings_editor_layout_am, R.string.settings_editor_layout_capcut), settings.editorMode) { settings.editorMode = it }
+    }
     if (!DESK) SwitchRow(stringResource(R.string.settings_vibration), settings.vibration, enabled = true) { settings.vibration = it }
     if (!DESK) SwitchRow(stringResource(R.string.settings_scrub_snap), settings.scrubSnap, enabled = true) { settings.scrubSnap = it }
     SwitchRow(stringResource(R.string.settings_transition_in_preview), settings.transitionInPreview, enabled = true) { settings.transitionInPreview = it }

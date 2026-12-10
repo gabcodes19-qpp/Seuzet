@@ -208,6 +208,17 @@ class AppSettings(private val context: Context) {
         get() = transitionInPreviewState
         set(value) { transitionInPreviewState = value; prefs.edit().putBoolean("transitionInPreview", value).apply() }
 
+    private var editorModeState by mutableIntStateOf(prefs.getInt("editorMode", 0).coerceIn(0, 1))
+
+    /** 0 = classic AM editor, 1 = simplified CapCut-style phone editor. */
+    var editorMode: Int
+        get() = editorModeState
+        set(value) {
+            val mode = value.coerceIn(0, 1)
+            editorModeState = mode
+            prefs.edit().putInt("editorMode", mode).apply()
+        }
+
     private var discordStatusState by mutableStateOf(prefs.getBoolean("discordStatus", true))
 
     var discordStatus: Boolean

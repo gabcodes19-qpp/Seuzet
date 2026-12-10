@@ -10995,6 +10995,45 @@
           "label": "Intensity"
         }
       }
+    },
+    "flick": {
+      "name": "Flick",
+      "description": "Menjadikan lapisan putih seperti denyar kamera, sekali setiap kitaran. Intensiti menetapkan kecerahan denyar, Panjang menetapkan tempoh ia kekal putih dan Kelajuan menetapkan kekerapan denyar. Tint memberikan denyar warna.",
+      "params": {
+        "intensity": {
+          "label": "Intensiti"
+        },
+        "speed": {
+          "label": "Kelajuan"
+        },
+        "length": {
+          "label": "Panjang"
+        },
+        "tint": {
+          "label": "Tint"
+        }
+      }
+    },
+    "lightleak": {
+      "name": "Light Leak",
+      "description": "Menyapu cahaya hangat dan tidak rata merentasi lapisan seperti kebocoran cahaya filem. Sudut menukar arah, Kelajuan menetapkan kelajuan ia hanyut, Kelembutan menggabungkan cahaya, dan Tint menetapkan warna bocor.",
+      "params": {
+        "angle": {
+          "label": "sudut"
+        },
+        "intensity": {
+          "label": "Intensiti"
+        },
+        "speed": {
+          "label": "Kelajuan"
+        },
+        "softness": {
+          "label": "Kelembutan"
+        },
+        "tint": {
+          "label": "Tint"
+        }
+      }
     }
   }
 }

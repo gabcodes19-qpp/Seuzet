@@ -10995,6 +10995,45 @@
           "label": "Intensity"
         }
       }
+    },
+    "flick": {
+      "name": "Flick",
+      "description": "Vuelve la capa a blanco como el flash de una cámara, una vez por ciclo. La intensidad establece qué tan brillante es el flash, la longitud establece cuánto tiempo permanece blanco y la velocidad establece con qué frecuencia parpadea. El tinte le da color al flash.",
+      "params": {
+        "intensity": {
+          "label": "intensidad"
+        },
+        "speed": {
+          "label": "Velocidad"
+        },
+        "length": {
+          "label": "Longitud"
+        },
+        "tint": {
+          "label": "tinte"
+        }
+      }
+    },
+    "lightleak": {
+      "name": "Light Leak",
+      "description": "Barre una luz cálida y desigual a través de la capa como una fuga de luz de película. El ángulo cambia la dirección, la Velocidad establece la velocidad a la que se desplaza, la Suavidad mezcla el brillo y el Tinte establece el color de la fuga.",
+      "params": {
+        "angle": {
+          "label": "ángulo"
+        },
+        "intensity": {
+          "label": "intensidad"
+        },
+        "speed": {
+          "label": "Velocidad"
+        },
+        "softness": {
+          "label": "suavidad"
+        },
+        "tint": {
+          "label": "tinte"
+        }
+      }
     }
   }
 }

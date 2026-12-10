@@ -3686,4 +3686,27 @@
     <string name="a11y_crop_page_effect">Effet de recadrage</string>
     <string name="a11y_crop_page_real">Recadrer l\'image</string>
     <string name="crop_real_unavailable">Le recadrage réel ne fonctionne que sur les calques d\'image et vidéo.</string>
+    <string name="settings_editor_layout">Disposition de l\'éditeur</string>
+    <string name="settings_editor_layout_am">AM (classique)</string>
+    <string name="settings_editor_layout_capcut">Style CapCut</string>
+    <string name="feature_kenburns">Ken Burns</string>
+    <string name="feature_kenburns_done">Mouvement de Ken Burns ajouté</string>
+    <string name="feature_echo">Sentier d\'écho</string>
+    <string name="feature_echo_done">Sentier d\'écho ajouté</string>
+    <string name="feature_palette">Histoire de couleurs</string>
+    <string name="feature_palette_done">Palette Color Story ajoutée</string>
+    <string name="feature_palette_failed">Impossible de lire les couleurs de cette photo</string>
+    <string name="capcut_cutout">Découpe</string>
+    <string name="effects_guide">Ce que fait chaque effet</string>
+    <string name="effects_guide_hint">Chaque effet et préréglage en termes simples</string>
+    <string name="effects_guide_search">Effets de recherche</string>
+    <string name="effects_guide_empty">Aucun effet ne correspond à cette recherche.</string>
+    <string name="effects_guide_settings">Paramètres : %1$s</string>
+    <string name="font_commercial_title">Police commerciale ?</string>
+    <string name="font_commercial_body">%1$s n\'est pas dans Google Fonts, Fontsource ou Fontshare. Importez le fichier de police si vous le possédez ou essayez un sosie ouvert.</string>
+    <string name="font_import_file">Importer un fichier de police</string>
+    <string name="font_find_online">Trouvez-le en ligne</string>
+    <string name="font_try_similar">Essayez une police ouverte similaire</string>
+    <string name="font_err_commercial">%1$s n\'a pas été trouvé dans les bibliothèques de polices ouvertes. Il peut s\'agir d\'une police commerciale ; importez son fichier ou utilisez une police similaire.</string>
+    <string name="fonts_missing_similar">Polices ouvertes similaires : %1$s</string>
 </resources>

@@ -10995,6 +10995,45 @@
           "label": "Intensity"
         }
       }
+    },
+    "flick": {
+      "name": "Flick",
+      "description": "주기당 한 번씩 카메라 플래시처럼 레이어를 흰색으로 바꿉니다. 강도는 플래시의 밝기를 설정하고, 길이는 흰색으로 유지되는 시간을 설정하며, 속도는 플래시가 깜박이는 빈도를 설정합니다. 색조는 플래시에 색상을 부여합니다.",
+      "params": {
+        "intensity": {
+          "label": "강도"
+        },
+        "speed": {
+          "label": "속도"
+        },
+        "length": {
+          "label": "길이"
+        },
+        "tint": {
+          "label": "색조"
+        }
+      }
+    },
+    "lightleak": {
+      "name": "Light Leak",
+      "description": "필름 빛이 새는 것처럼 레이어 전체에 따뜻하고 고르지 않은 빛을 쓸어냅니다. 각도는 방향을 바꾸고, 속도는 표류하는 속도를 설정하고, 부드러움은 빛을 혼합하며, 색조는 누출 색상을 설정합니다.",
+      "params": {
+        "angle": {
+          "label": "각도"
+        },
+        "intensity": {
+          "label": "강도"
+        },
+        "speed": {
+          "label": "속도"
+        },
+        "softness": {
+          "label": "부드러움"
+        },
+        "tint": {
+          "label": "색조"
+        }
+      }
     }
   }
 }

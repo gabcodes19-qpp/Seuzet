@@ -3600,4 +3600,27 @@
     <string name="a11y_crop_page_effect">作物效果</string>
     <string name="a11y_crop_page_real">裁剪图片</string>
     <string name="crop_real_unavailable">真实裁剪仅适用于图像和视频层。</string>
+    <string name="settings_editor_layout">编辑器布局</string>
+    <string name="settings_editor_layout_am">上午（经典）</string>
+    <string name="settings_editor_layout_capcut">帽切样式</string>
+    <string name="feature_kenburns">肯·伯恩斯</string>
+    <string name="feature_kenburns_done">添加了肯·伯恩斯 (Ken Burns) 动作</string>
+    <string name="feature_echo">回声踪迹</string>
+    <string name="feature_echo_done">添加了回声轨迹</string>
+    <string name="feature_palette">色彩故事</string>
+    <string name="feature_palette_done">添加了 Color Story 调色板</string>
+    <string name="feature_palette_failed">无法读取这张照片的颜色</string>
+    <string name="capcut_cutout">剪纸</string>
+    <string name="effects_guide">每种效果的作用是什么</string>
+    <string name="effects_guide_hint">每个效果和预设都用简单的文字表示</string>
+    <string name="effects_guide_search">搜索效果</string>
+    <string name="effects_guide_empty">没有与此搜索匹配的效果。</string>
+    <string name="effects_guide_settings">设置：%1$s</string>
+    <string name="font_commercial_title">商业字体？</string>
+    <string name="font_commercial_body">%1$s 不在 Google Fonts、Fontsource 或 Fontshare 中。如果您拥有字体文件，请导入该字体文件，或者尝试打开类似的字体文件。</string>
+    <string name="font_import_file">导入字体文件</string>
+    <string name="font_find_online">网上找一下</string>
+    <string name="font_try_similar">尝试类似的开放字体</string>
+    <string name="font_err_commercial">在打开的字体库中找不到%1$s。它可能是商业字体；导入其文件或使用类似的字体。</string>
+    <string name="fonts_missing_similar">类似的开放字体：%1$s</string>
 </resources>

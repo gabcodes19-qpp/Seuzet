@@ -3600,4 +3600,27 @@
     <string name="a11y_crop_page_effect">Kesan tanaman</string>
     <string name="a11y_crop_page_real">Pangkas gambar</string>
     <string name="crop_real_unavailable">Pangkas sebenar berfungsi hanya pada lapisan imej dan video.</string>
+    <string name="settings_editor_layout">Susun atur editor</string>
+    <string name="settings_editor_layout_am">AM (klasik)</string>
+    <string name="settings_editor_layout_capcut">Gaya CapCut</string>
+    <string name="feature_kenburns">Ken Burns</string>
+    <string name="feature_kenburns_done">Gerakan Ken Burns ditambah</string>
+    <string name="feature_echo">Jejak Gema</string>
+    <string name="feature_echo_done">Jejak gema ditambah</string>
+    <string name="feature_palette">Cerita Warna</string>
+    <string name="feature_palette_done">Palet Cerita Warna ditambah</string>
+    <string name="feature_palette_failed">Tidak dapat membaca warna daripada foto ini</string>
+    <string name="capcut_cutout">Potongan</string>
+    <string name="effects_guide">Apa yang dilakukan oleh setiap kesan</string>
+    <string name="effects_guide_hint">Setiap kesan dan pratetap dalam perkataan biasa</string>
+    <string name="effects_guide_search">Kesan carian</string>
+    <string name="effects_guide_empty">Tiada kesan yang sepadan dengan carian ini.</string>
+    <string name="effects_guide_settings">Tetapan: %1$s</string>
+    <string name="font_commercial_title">Fon komersial?</string>
+    <string name="font_commercial_body">%1$s tiada dalam Google Fonts, Fontsource atau Fontshare. Import fail fon jika anda memilikinya, atau cuba rupa yang terbuka.</string>
+    <string name="font_import_file">Import fail fon</string>
+    <string name="font_find_online">Cari dalam talian</string>
+    <string name="font_try_similar">Cuba fon terbuka yang serupa</string>
+    <string name="font_err_commercial">%1$s tidak ditemui dalam perpustakaan fon terbuka. Ia mungkin fon komersial; import failnya atau gunakan fon yang serupa.</string>
+    <string name="fonts_missing_similar">Fon terbuka yang serupa: %1$s</string>
 </resources>

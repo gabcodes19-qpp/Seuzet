@@ -3643,4 +3643,27 @@
     <string name="a11y_crop_page_effect">Crop-Effekt</string>
     <string name="a11y_crop_page_real">Bild zuschneiden</string>
     <string name="crop_real_unavailable">Echtes Zuschneiden funktioniert nur auf Bild- und Videoebenen.</string>
+    <string name="settings_editor_layout">Editor-Layout</string>
+    <string name="settings_editor_layout_am">AM (klassisch)</string>
+    <string name="settings_editor_layout_capcut">CapCut-Stil</string>
+    <string name="feature_kenburns">Ken Burns</string>
+    <string name="feature_kenburns_done">Antrag von Ken Burns hinzugefügt</string>
+    <string name="feature_echo">Echo Trail</string>
+    <string name="feature_echo_done">Echo-Trail hinzugefügt</string>
+    <string name="feature_palette">Farbgeschichte</string>
+    <string name="feature_palette_done">Farbstory-Palette hinzugefügt</string>
+    <string name="feature_palette_failed">Die Farben dieses Fotos konnten nicht gelesen werden</string>
+    <string name="capcut_cutout">Ausschnitt</string>
+    <string name="effects_guide">Was jeder Effekt bewirkt</string>
+    <string name="effects_guide_hint">Jeder Effekt und jedes Preset in einfachen Worten</string>
+    <string name="effects_guide_search">Sucheffekte</string>
+    <string name="effects_guide_empty">Zu dieser Suche passen keine Effekte.</string>
+    <string name="effects_guide_settings">Einstellungen: %1$s</string>
+    <string name="font_commercial_title">Kommerzielle Schriftart?</string>
+    <string name="font_commercial_body">%1$s ist nicht in Google Fonts, Fontsource oder Fontshare enthalten. Importieren Sie die Schriftartdatei, wenn Sie sie besitzen, oder versuchen Sie es mit einem offenen Lookalike.</string>
+    <string name="font_import_file">Schriftartdatei importieren</string>
+    <string name="font_find_online">Finden Sie es online</string>
+    <string name="font_try_similar">Versuchen Sie es mit einer ähnlichen offenen Schriftart</string>
+    <string name="font_err_commercial">%1$s wurde in den geöffneten Schriftartenbibliotheken nicht gefunden. Es kann sich um eine kommerzielle Schriftart handeln. Importieren Sie die Datei oder verwenden Sie eine ähnliche Schriftart.</string>
+    <string name="fonts_missing_similar">Ähnliche offene Schriftarten: %1$s</string>
 </resources>

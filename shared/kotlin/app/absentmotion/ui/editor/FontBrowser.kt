@@ -230,6 +230,7 @@ internal fun FontBrowser(library: FontLibrary, onSelect: (String) -> Unit, onClo
 
     val anyLoading = loadingSources.isNotEmpty()
     val nothing = localResults.isEmpty() && remoteResults.isEmpty() && !anyLoading
+    val similarFonts = remember(query, searching) { if (searching) FontSubstitutes.suggest(query) else emptyList() }
     val showRecent = source == FontSource.All && query.isBlank() && categories.isEmpty() && language == 0 && local.recent.isNotEmpty()
 
     val choose = { name: String ->
@@ -238,7 +239,12 @@ internal fun FontBrowser(library: FontLibrary, onSelect: (String) -> Unit, onClo
             val file = library.resolve(name, download = true)
             loading = false
             if (file != null) { library.remember(name); onSelect(name) }
-            else error = FontError(R.string.font_load_failed_title, R.string.font_load_failed_body)
+            else {
+                val family = FontName.parse(name).family
+                error = if (FontSubstitutes.suggest(name).isNotEmpty() || FontSubstitutes.suggest(family).isNotEmpty())
+                    FontError(R.string.font_commercial_title, R.string.font_err_commercial, family)
+                else FontError(R.string.font_load_failed_title, R.string.font_load_failed_body)
+            }
         }
         Unit
     }
@@ -426,6 +432,15 @@ internal fun FontBrowser(library: FontLibrary, onSelect: (String) -> Unit, onClo
                             onFavourite = { library.favourite(name); revision++ },
                         )
                     }
+                }
+                if (searching && similarFonts.isNotEmpty()) item(key = "commercial-font", span = { GridItemSpan(maxLineSpan) }) {
+                    CommercialFontCard(
+                        query = query,
+                        similar = similarFonts,
+                        onImport = { importer.launch(arrayOf("font/*", "application/octet-stream", "application/zip")) },
+                        onSimilar = { search = it },
+                        onOnline = { runCatching { links.openUri(commercialFontUrl(query)) } },
+                    )
                 }
                 if (anyLoading) item(key = "loading", span = { GridItemSpan(maxLineSpan) }) {
                     LoadingRow()
@@ -711,6 +726,33 @@ private fun LoadingRow() {
         CircularProgressIndicator(Modifier.size(13.dp), color = Am.Cool, strokeWidth = 1.5.dp)
         Text(stringResource(R.string.font_loading_fonts), Modifier.padding(start = 8.dp), color = Am.Caption, fontSize = 11.sp)
     }
+}
+
+@Composable
+private fun CommercialFontCard(query: String, similar: List<String>, onImport: () -> Unit, onSimilar: (String) -> Unit, onOnline: () -> Unit) {
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Am.AccentDeep.copy(alpha = .55f)).padding(14.dp)) {
+        Text(stringResource(R.string.font_commercial_title), color = Am.OnDark, fontSize = 14.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+        Text(stringResource(R.string.font_commercial_body, query), Modifier.padding(top = 4.dp), color = Am.OnDarkDim, fontSize = 11.sp, lineHeight = 16.sp)
+        Row(Modifier.padding(top = 10.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            FontCardAction(stringResource(R.string.font_import_file), onImport)
+            FontCardAction(stringResource(R.string.font_find_online), onOnline)
+        }
+        if (similar.isNotEmpty()) {
+            Text(stringResource(R.string.font_try_similar), Modifier.padding(top = 11.dp), color = Am.Caption, fontSize = 10.sp)
+            Row(Modifier.padding(top = 5.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                similar.forEach { name -> FontCardAction(name) { onSimilar(name) } }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FontCardAction(label: String, onClick: () -> Unit) {
+    Text(
+        label,
+        Modifier.clip(RoundedCornerShape(7.dp)).background(Am.Button).clickable(onClick = onClick).padding(horizontal = 10.dp, vertical = 6.dp),
+        color = Am.OnDark, fontSize = 11.sp, maxLines = 1,
+    )
 }
 
 @Composable
@@ -1049,6 +1091,8 @@ private val LanguageLabels = mapOf(
 )
 
 private fun daFontUrl(query: String) = "https://www.dafont.com/search.php?q=" + java.net.URLEncoder.encode(query.ifBlank { "modern" }, "UTF-8")
+
+private fun commercialFontUrl(query: String) = "https://www.1001fonts.com/search.html?search=" + java.net.URLEncoder.encode(query.ifBlank { "script" }, "UTF-8")
 
 @Composable
 internal fun FontIconButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, modifier: Modifier = Modifier, tint: Color = Am.OnDark, onClick: () -> Unit) {

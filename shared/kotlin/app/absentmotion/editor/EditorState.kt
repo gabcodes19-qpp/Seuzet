@@ -278,6 +278,9 @@ class EditorState(
 
     var addOpen by mutableStateOf(false)
 
+    /** Add-panel tab the next open should land on; cleared once the panel shows it. */
+    var requestedAddTab by mutableStateOf<Int?>(null)
+
     var cameraOpen by mutableStateOf(false)
     var captionsOpen by mutableStateOf(false)
     internal var recordOpen by mutableStateOf(false)

@@ -25,7 +25,11 @@ object ElementNav {
 }
 
 internal fun XmlNode.mapTransform(name: String, change: (FloatArray) -> Unit): XmlNode {
-    val defaults = if (name == "scale") floatArrayOf(1f, 1f) else floatArrayOf(0f, 0f, 0f)
+    val defaults = when (name) {
+        "scale" -> floatArrayOf(1f, 1f)
+        "opacity" -> floatArrayOf(1f)
+        else -> floatArrayOf(0f, 0f, 0f)
+    }
     fun value(text: String?): String = formatFloats(defaults.copyOf().also { values ->
         val parts = text?.split(',').orEmpty()
         for (i in values.indices) values[i] = parts.getOrNull(i)?.trim()?.finiteFloat() ?: values[i]

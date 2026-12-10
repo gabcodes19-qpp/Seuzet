@@ -648,20 +648,38 @@ class FontLibrary(context: Context) {
             localFile(cachedName)?.let { return@withLock it }
             if (System.currentTimeMillis() - (failed[name] ?: 0L) < 60_000) return@withLock null
             runCatching {
-                val urls = when (font.source) {
-                    FontName.GOOGLE -> googleUrls(font, text)
-                    FontName.FONTSOURCE -> fontsourceUrls(font, text)
-                    FontName.FONTSHARE -> fontshareUrls(font, text)
-                    else -> emptyList()
-                }
-                if (urls.isEmpty()) {
-                    localFile(name)?.let { return@withLock it }
-                    error(AppText.get(R.string.font_err_unavailable))
-                }
                 publish(font, FontStage.Download, 0, 0)
                 val temporary = File.createTempFile("download-", ".font", cache)
                 try {
-                    download(urls, temporary, font)
+                    // The same family can exist on more than one open library.
+                    // Try the requested catalogue first, then the other two, so
+                    // a metadata hiccup or a missing CDN file is not fatal.
+                    val sources = listOf(font.source, FontName.FONTSOURCE, FontName.FONTSHARE).distinct()
+                    var installed = false
+                    var attemptFailure: Exception? = null
+                    for (source in sources) {
+                        val urls = try {
+                            providerUrls(font.copy(source = source), text)
+                        } catch (failure: Exception) {
+                            if (failure is app.absentmotion.platform.MobileDataRefused) throw failure
+                            attemptFailure = failure
+                            emptyList()
+                        }
+                        if (urls.isEmpty()) continue
+                        try {
+                            download(urls, temporary, font)
+                            installed = true
+                            break
+                        } catch (failure: Exception) {
+                            if (failure is app.absentmotion.platform.MobileDataRefused) throw failure
+                            attemptFailure = failure
+                            temporary.delete()
+                        }
+                    }
+                    if (!installed) {
+                        localFile(name)?.let { return@withLock it }
+                        throw attemptFailure ?: IOException(AppText.get(R.string.font_err_unavailable))
+                    }
                     // Most CDNs send SFNT, but some answer with WOFF or WOFF2.
                     // Unwrap those instead of failing validation.
                     publish(font, FontStage.Install)
@@ -697,6 +715,13 @@ class FontLibrary(context: Context) {
 
     private fun publish(font: FontName, stage: FontStage, done: Long = 0, total: Long = 0, error: String? = null) {
         progressFlow.value = FontProgress(font.family, font.source, stage, done, total, error)
+    }
+
+    private suspend fun providerUrls(font: FontName, text: String?): List<String> = when (font.source) {
+        FontName.GOOGLE -> googleUrls(font, text)
+        FontName.FONTSOURCE -> fontsourceUrls(font, text)
+        FontName.FONTSHARE -> fontshareUrls(font, text)
+        else -> emptyList()
     }
 
     private suspend fun googleUrls(font: FontName, text: String?): List<String> {
@@ -903,16 +928,31 @@ class FontLibrary(context: Context) {
         "api.fontshare.com", "cdn.fontshare.com",
     )
 
-    private fun openConnection(url: String): HttpsURLConnection {
+    private fun openConnection(url: String, redirects: Int = 0): HttpsURLConnection {
         val target = URL(url)
         require(target.protocol == "https" && target.host in allowedHosts) { "Blocked font host: ${target.host}" }
         app.absentmotion.platform.MobileData.check(quiet = mobileRefused)
-        return (target.openConnection() as HttpsURLConnection).apply {
+        val connection = (target.openConnection() as HttpsURLConnection).apply {
             instanceFollowRedirects = false
             connectTimeout = 12000
             readTimeout = 15000
             setRequestProperty("User-Agent", "Seuzet/1.0")
         }
+        // Font CDNs redirect between their own hosts (for example
+        // fonts.googleapis.com -> fonts.gstatic.com). Follow a short chain by
+        // hand so every hop still has to pass the host allowlist.
+        if (redirects >= 5) {
+            connection.disconnect()
+            error("Too many font download redirects")
+        }
+        val code = connection.responseCode
+        if (code in 300..399) {
+            val location = connection.getHeaderField("Location")
+            connection.disconnect()
+            require(!location.isNullOrBlank()) { "Font download redirect without a location" }
+            return openConnection(URL(target, location).toString(), redirects + 1)
+        }
+        return connection
     }
 
     private fun <T> request(url: String, read: (java.io.InputStream) -> T): T {

@@ -3600,4 +3600,27 @@
     <string name="a11y_crop_page_effect">クロップ効果</string>
     <string name="a11y_crop_page_real">写真をトリミングする</string>
     <string name="crop_real_unavailable">実際のトリミングは画像レイヤーとビデオレイヤーでのみ機能します。</string>
+    <string name="settings_editor_layout">エディタのレイアウト</string>
+    <string name="settings_editor_layout_am">午前（クラシック）</string>
+    <string name="settings_editor_layout_capcut">キャップカットスタイル</string>
+    <string name="feature_kenburns">ケン・バーンズ</string>
+    <string name="feature_kenburns_done">ケン・バーンズモーションを追加</string>
+    <string name="feature_echo">エコー・トレイル</string>
+    <string name="feature_echo_done">エコートレイルが追加されました</string>
+    <string name="feature_palette">カラーストーリー</string>
+    <string name="feature_palette_done">カラーストーリーパレットを追加しました</string>
+    <string name="feature_palette_failed">この写真からは色を読み取ることができませんでした</string>
+    <string name="capcut_cutout">カットアウト</string>
+    <string name="effects_guide">それぞれの効果の内容</string>
+    <string name="effects_guide_hint">すべてのエフェクトとプリセットを分かりやすく説明</string>
+    <string name="effects_guide_search">検索効果</string>
+    <string name="effects_guide_empty">この検索に一致する効果はありません。</string>
+    <string name="effects_guide_settings">設定: %1$s</string>
+    <string name="font_commercial_title">商用フォント？</string>
+    <string name="font_commercial_body">%1$s は Google Fonts、Fontsource、または Fontshare にありません。フォント ファイルを所有している場合はそれをインポートするか、類似ファイルを開いて試してください。</string>
+    <string name="font_import_file">フォントファイルをインポートする</string>
+    <string name="font_find_online">オンラインで見つけてください</string>
+    <string name="font_try_similar">同様のオープンフォントを試してください</string>
+    <string name="font_err_commercial">%1$s はオープン フォント ライブラリに見つかりませんでした。商用フォントである可能性があります。そのファイルをインポートするか、類似のフォントを使用してください。</string>
+    <string name="fonts_missing_similar">類似のオープンフォント: %1$s</string>
 </resources>

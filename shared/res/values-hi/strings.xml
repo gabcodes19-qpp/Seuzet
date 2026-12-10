@@ -3643,4 +3643,27 @@
     <string name="a11y_crop_page_effect">फसल पर प्रभाव</string>
     <string name="a11y_crop_page_real">चित्र काटें</string>
     <string name="crop_real_unavailable">वास्तविक क्रॉप केवल छवि और वीडियो परतों पर काम करता है।</string>
+    <string name="settings_editor_layout">संपादक लेआउट</string>
+    <string name="settings_editor_layout_am">एएम (क्लासिक)</string>
+    <string name="settings_editor_layout_capcut">कैपकट शैली</string>
+    <string name="feature_kenburns">केन बर्न्स</string>
+    <string name="feature_kenburns_done">केन बर्न्स मोशन जोड़ा गया</string>
+    <string name="feature_echo">इको ट्रेल</string>
+    <string name="feature_echo_done">इको ट्रेल जोड़ा गया</string>
+    <string name="feature_palette">रंग कहानी</string>
+    <string name="feature_palette_done">कलर स्टोरी पैलेट जोड़ा गया</string>
+    <string name="feature_palette_failed">इस फ़ोटो से रंग नहीं पढ़ सका</string>
+    <string name="capcut_cutout">कटआउट</string>
+    <string name="effects_guide">प्रत्येक प्रभाव क्या करता है</string>
+    <string name="effects_guide_hint">प्रत्येक प्रभाव और पूर्व निर्धारित स्पष्ट शब्दों में</string>
+    <string name="effects_guide_search">खोज प्रभाव</string>
+    <string name="effects_guide_empty">इस खोज से कोई प्रभाव मेल नहीं खाता.</string>
+    <string name="effects_guide_settings">सेटिंग्स: %1$s</string>
+    <string name="font_commercial_title">व्यावसायिक फ़ॉन्ट?</string>
+    <string name="font_commercial_body">%1$s Google फ़ॉन्ट्स, फ़ॉन्टसोर्स या फ़ॉन्टशेयर में नहीं है। यदि फ़ॉन्ट फ़ाइल आपके पास है तो उसे आयात करें, या एक खुला समान दिखने का प्रयास करें।</string>
+    <string name="font_import_file">फ़ॉन्ट फ़ाइल आयात करें</string>
+    <string name="font_find_online">इसे ऑनलाइन खोजें</string>
+    <string name="font_try_similar">एक समान खुला फ़ॉन्ट आज़माएँ</string>
+    <string name="font_err_commercial">%1$s खुली फ़ॉन्ट लाइब्रेरी में नहीं मिला। यह एक व्यावसायिक फ़ॉन्ट हो सकता है; इसकी फ़ाइल आयात करें या समान फ़ॉन्ट का उपयोग करें।</string>
+    <string name="fonts_missing_similar">समान खुले फ़ॉन्ट: %1$s</string>
 </resources>

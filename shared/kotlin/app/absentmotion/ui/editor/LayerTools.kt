@@ -106,6 +106,9 @@ import app.absentmotion.editor.split
 import app.absentmotion.editor.stepBack
 import app.absentmotion.editor.trimEnd
 import app.absentmotion.editor.trimStart
+import app.absentmotion.editor.colorStory
+import app.absentmotion.editor.echoTrail
+import app.absentmotion.editor.kenBurns
 import app.absentmotion.ui.editor.panels.BlendingPanel
 import app.absentmotion.ui.editor.panels.BorderShadowPanel
 import app.absentmotion.ui.editor.panels.CameraPanel
@@ -262,6 +265,7 @@ fun LayerTools(state: EditorState, modifier: Modifier = Modifier, side: Boolean 
             }
         }
         val video = still?.mediaFill?.video == true
+        val stillId = still?.id
         val editorScope = LocalEditorScope.current
         var shooting by remember { mutableStateOf(false) }
         val storage = app.absentmotion.platform.rememberStorageAccess()
@@ -300,6 +304,29 @@ fun LayerTools(state: EditorState, modifier: Modifier = Modifier, side: Boolean 
             if (still != null && still.kind != "audio") Tile(PuppetTool, active = still.effects.any { it["id"] == "absent.puppet" }) { openPuppet(state, still) } else null,
             if (still != null && still.kind != "audio" && still.kind != "camera") Tile(SketchTool, active = state.sculptOpen && state.sculptSession?.layerId == still.id) { state.openMotionSculpt() } else null,
             if (still != null && still.keyframedRefs().isNotEmpty()) Tile(LoopTool) { state.loopOpen = true } else null,
+            if (still != null && still.kind !in setOf("audio", "camera", "nullobj", "light")) Tile(KenBurnsTool) {
+                if (!state.kenBurns()) Toast.makeText(context, context.getString(R.string.ai_select_media_layer), Toast.LENGTH_SHORT).show()
+                else Toast.makeText(context, context.getString(R.string.feature_kenburns_done), Toast.LENGTH_SHORT).show()
+            } else null,
+            if (still != null && still.kind !in setOf("audio", "camera", "nullobj", "light")) Tile(EchoTrailTool) {
+                if (!state.echoTrail()) Toast.makeText(context, context.getString(R.string.ai_select_media_layer), Toast.LENGTH_SHORT).show()
+                else Toast.makeText(context, context.getString(R.string.feature_echo_done), Toast.LENGTH_SHORT).show()
+            } else null,
+            if (app.absentmotion.platform.PlatformFeatures.ai && still?.mediaFill?.video == false && stillId != null) Tile(LiveCutoutTool, enabled = ai.running == null) {
+                state.playing = false
+                ai.apply(AiAction.Background, confirmed = true, target = stillId)
+            } else null,
+            if (still?.mediaFill?.video == false && stillId != null) Tile(ColorStoryTool, enabled = ai.running == null) {
+                state.playing = false
+                editorScope.launch {
+                    val added = runCatching { state.colorStory(context, stillId) }.getOrDefault(0)
+                    Toast.makeText(
+                        context,
+                        context.getString(if (added > 0) R.string.feature_palette_done else R.string.feature_palette_failed),
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                }
+            } else null,
         ) + rememberToolButtons(state, still).map { button -> Tile(Tool(0, button.icon, 19.4f, button.label), enabled = !button.busy, onClick = button.press) }
         if (side) (rows.flatten() + more).let { tiles -> sideColumns(tiles.size, LocalSideHeight.current).let { TileRows(tiles.chunked(it), it) } }
         else if (more.isEmpty()) TileRows(rows, null)
@@ -460,6 +487,10 @@ private val ReverseTool = Tool(R.string.speed_reverse, PanelIcons.Reverse, 19.4f
 private val ScreenshotTool = Tool(R.string.layer_tool_screenshot, PanelIcons.Screenshot, 19.4f)
 private val TexturesTool = Tool(R.string.model_textures, PanelIcons.Textures, 19.4f)
 private val PoseTool = Tool(R.string.model_pose, PanelIcons.Bone, 19.4f)
+private val KenBurnsTool = Tool(R.string.feature_kenburns, PanelIcons.Camera, 19.4f)
+private val EchoTrailTool = Tool(R.string.feature_echo, ChromeIcons.Duplicate, 19.4f)
+private val ColorStoryTool = Tool(R.string.feature_palette, PanelIcons.Palette, 19.4f)
+private val LiveCutoutTool = Tool(R.string.capcut_cutout, PanelIcons.Bot, 19.4f)
 
 @Composable
 private fun SmallTool(icon: ImageVector, description: String, modifier: Modifier, shape: RoundedCornerShape, enabled: Boolean = true, iconSize: Dp = 24.dp, onClick: () -> Unit = {}) {

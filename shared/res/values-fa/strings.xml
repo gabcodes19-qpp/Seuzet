@@ -3643,4 +3643,27 @@
     <string name="a11y_crop_page_effect">اثر برش</string>
     <string name="a11y_crop_page_real">برش عکس</string>
     <string name="crop_real_unavailable">برش واقعی فقط روی لایه های تصویر و ویدیو کار می کند.</string>
+    <string name="settings_editor_layout">طرح ویرایشگر</string>
+    <string name="settings_editor_layout_am">AM (کلاسیک)</string>
+    <string name="settings_editor_layout_capcut">سبک CapCut</string>
+    <string name="feature_kenburns">کن برنز</string>
+    <string name="feature_kenburns_done">حرکت کن برنز اضافه شد</string>
+    <string name="feature_echo">اکو تریل</string>
+    <string name="feature_echo_done">دنباله اکو اضافه شد</string>
+    <string name="feature_palette">داستان رنگ</string>
+    <string name="feature_palette_done">پالت Color Story اضافه شد</string>
+    <string name="feature_palette_failed">نمی توان رنگ ها را از این عکس خواند</string>
+    <string name="capcut_cutout">برش</string>
+    <string name="effects_guide">هر اثر چه می کند</string>
+    <string name="effects_guide_hint">هر اثر و از پیش تعیین شده در کلمات ساده</string>
+    <string name="effects_guide_search">جلوه های جستجو</string>
+    <string name="effects_guide_empty">هیچ اثری با این جستجو مطابقت ندارد.</string>
+    <string name="effects_guide_settings">تنظیمات: %1$s</string>
+    <string name="font_commercial_title">فونت تجاری؟</string>
+    <string name="font_commercial_body">%1$s در فونت‌های Google، Fontsource یا Fontshare نیست. اگر فایل فونت را دارید وارد کنید، یا یک شبیه به ظاهر باز را امتحان کنید.</string>
+    <string name="font_import_file">وارد کردن فایل فونت</string>
+    <string name="font_find_online">آن را آنلاین پیدا کنید</string>
+    <string name="font_try_similar">یک فونت باز مشابه را امتحان کنید</string>
+    <string name="font_err_commercial">%1$s در کتابخانه‌های فونت باز یافت نشد. ممکن است یک فونت تجاری باشد. فایل آن را وارد کنید یا از فونت مشابه استفاده کنید.</string>
+    <string name="fonts_missing_similar">فونت های باز مشابه: %1$s</string>
 </resources>

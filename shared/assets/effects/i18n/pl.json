@@ -10995,6 +10995,45 @@
           "label": "Intensity"
         }
       }
+    },
+    "flick": {
+      "name": "Flick",
+      "description": "Raz na cykl zmienia warstwę na białą jak lampa błyskowa aparatu. Intensywność określa jasność błysku, Długość określa, jak długo pozostaje biały, a Szybkość określa częstotliwość błysków. Odcień nadaje lampie błyskowej kolor.",
+      "params": {
+        "intensity": {
+          "label": "Intensywność"
+        },
+        "speed": {
+          "label": "Prędkość"
+        },
+        "length": {
+          "label": "Długość"
+        },
+        "tint": {
+          "label": "Odcień"
+        }
+      }
+    },
+    "lightleak": {
+      "name": "Light Leak",
+      "description": "Rozprasza ciepłe, nierówne światło po warstwie, jak światło przepuszczane przez film. Kąt zmienia kierunek, Szybkość określa prędkość dryfu, Miękkość miesza blask, a Odcień określa kolor wycieku.",
+      "params": {
+        "angle": {
+          "label": "Kąt"
+        },
+        "intensity": {
+          "label": "Intensywność"
+        },
+        "speed": {
+          "label": "Prędkość"
+        },
+        "softness": {
+          "label": "Miękkość"
+        },
+        "tint": {
+          "label": "Odcień"
+        }
+      }
     }
   }
 }

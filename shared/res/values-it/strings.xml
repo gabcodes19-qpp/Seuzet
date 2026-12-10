@@ -3686,4 +3686,27 @@
     <string name="a11y_crop_page_effect">Effetto ritaglio</string>
     <string name="a11y_crop_page_real">Ritaglia l\'immagine</string>
     <string name="crop_real_unavailable">Il ritaglio reale funziona solo su livelli immagine e video.</string>
+    <string name="settings_editor_layout">Disposizione dell\'editore</string>
+    <string name="settings_editor_layout_am">AM (classico)</string>
+    <string name="settings_editor_layout_capcut">Stile CapCut</string>
+    <string name="feature_kenburns">Ken Burns</string>
+    <string name="feature_kenburns_done">Aggiunta la mozione di Ken Burns</string>
+    <string name="feature_echo">Sentiero dell\'eco</string>
+    <string name="feature_echo_done">Aggiunta traccia di eco</string>
+    <string name="feature_palette">Storia del colore</string>
+    <string name="feature_palette_done">Aggiunta la tavolozza Color Story</string>
+    <string name="feature_palette_failed">Impossibile leggere i colori di questa foto</string>
+    <string name="capcut_cutout">Ritaglio</string>
+    <string name="effects_guide">Cosa fa ciascun effetto</string>
+    <string name="effects_guide_hint">Ogni effetto e preimpostazione in parole povere</string>
+    <string name="effects_guide_search">Effetti di ricerca</string>
+    <string name="effects_guide_empty">Nessun effetto corrisponde a questa ricerca.</string>
+    <string name="effects_guide_settings">Impostazioni: %1$s</string>
+    <string name="font_commercial_title">Carattere commerciale?</string>
+    <string name="font_commercial_body">%1$s non è presente in Google Fonts, Fontsource o Fontshare. Importa il file del carattere se lo possiedi o prova un sosia aperto.</string>
+    <string name="font_import_file">Importa file di caratteri</string>
+    <string name="font_find_online">Trovalo on-line</string>
+    <string name="font_try_similar">Prova un carattere aperto simile</string>
+    <string name="font_err_commercial">%1$s non è stato trovato nelle librerie di caratteri aperte. Potrebbe essere un carattere commerciale; importare il suo file o utilizzare un carattere simile.</string>
+    <string name="fonts_missing_similar">Caratteri aperti simili: %1$s</string>
 </resources>

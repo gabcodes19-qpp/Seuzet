@@ -3729,4 +3729,27 @@
     <string name="a11y_crop_page_effect">Кроп ефект</string>
     <string name="a11y_crop_page_real">Обрізати зображення</string>
     <string name="crop_real_unavailable">Справжнє кадрування працює лише на шарах зображень і відео.</string>
+    <string name="settings_editor_layout">Макет редактора</string>
+    <string name="settings_editor_layout_am">AM (класичний)</string>
+    <string name="settings_editor_layout_capcut">Стиль CapCut</string>
+    <string name="feature_kenburns">Кен Бернс</string>
+    <string name="feature_kenburns_done">Додано рух Кена Бернса</string>
+    <string name="feature_echo">Стежка відлуння</string>
+    <string name="feature_echo_done">Додано слід відлуння</string>
+    <string name="feature_palette">Кольорова історія</string>
+    <string name="feature_palette_done">Додано палітру Color Story</string>
+    <string name="feature_palette_failed">Не вдалося прочитати кольори з цієї фотографії</string>
+    <string name="capcut_cutout">Виріз</string>
+    <string name="effects_guide">Що робить кожен ефект</string>
+    <string name="effects_guide_hint">Кожен ефект і пресет простими словами</string>
+    <string name="effects_guide_search">Ефекти пошуку</string>
+    <string name="effects_guide_empty">Немає ефектів, що відповідають цьому пошуку.</string>
+    <string name="effects_guide_settings">Налаштування: %1$s</string>
+    <string name="font_commercial_title">Комерційний шрифт?</string>
+    <string name="font_commercial_body">%1$s немає в Google Fonts, Fontsource або Fontshare. Імпортуйте файл шрифту, якщо він у вас є, або спробуйте відкрити аналогічний файл.</string>
+    <string name="font_import_file">Імпорт файлу шрифту</string>
+    <string name="font_find_online">Знайдіть в Інтернеті</string>
+    <string name="font_try_similar">Спробуйте подібний відкритий шрифт</string>
+    <string name="font_err_commercial">%1$s не знайдено у відкритих бібліотеках шрифтів. Це може бути комерційний шрифт; імпортуйте його файл або використовуйте подібний шрифт.</string>
+    <string name="fonts_missing_similar">Схожі відкриті шрифти: %1$s</string>
 </resources>

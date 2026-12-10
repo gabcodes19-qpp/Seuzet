@@ -3729,4 +3729,27 @@
     <string name="a11y_crop_page_effect">Эффект обрезки</string>
     <string name="a11y_crop_page_real">Обрезать изображение</string>
     <string name="crop_real_unavailable">Настоящее кадрирование работает только со слоями изображения и видео.</string>
+    <string name="settings_editor_layout">Макет редактора</string>
+    <string name="settings_editor_layout_am">АМ (классический)</string>
+    <string name="settings_editor_layout_capcut">Стиль CapCut</string>
+    <string name="feature_kenburns">Кен Бернс</string>
+    <string name="feature_kenburns_done">Добавлено движение Кена Бернса</string>
+    <string name="feature_echo">Эхо-тропа</string>
+    <string name="feature_echo_done">Добавлен эхо-след</string>
+    <string name="feature_palette">Цветовая история</string>
+    <string name="feature_palette_done">Добавлена палитра Color Story.</string>
+    <string name="feature_palette_failed">Не удалось прочитать цвета на этой фотографии.</string>
+    <string name="capcut_cutout">Вырез</string>
+    <string name="effects_guide">Что делает каждый эффект</string>
+    <string name="effects_guide_hint">Каждый эффект и пресет простыми словами</string>
+    <string name="effects_guide_search">Эффекты поиска</string>
+    <string name="effects_guide_empty">Нет эффектов, соответствующих этому запросу.</string>
+    <string name="effects_guide_settings">Настройки: %1$s</string>
+    <string name="font_commercial_title">Коммерческий шрифт?</string>
+    <string name="font_commercial_body">%1$s отсутствует в Google Fonts, Fontsource или Fontshare. Импортируйте файл шрифта, если он у вас есть, или попробуйте открытый аналог.</string>
+    <string name="font_import_file">Импортировать файл шрифта</string>
+    <string name="font_find_online">Найдите это в Интернете</string>
+    <string name="font_try_similar">Попробуйте аналогичный открытый шрифт</string>
+    <string name="font_err_commercial">%1$s не найден в открытых библиотеках шрифтов. Это может быть коммерческий шрифт; импортируйте его файл или используйте аналогичный шрифт.</string>
+    <string name="fonts_missing_similar">Похожие открытые шрифты: %1$s</string>
 </resources>

@@ -3643,4 +3643,27 @@
     <string name="a11y_crop_page_effect">فصل کا اثر</string>
     <string name="a11y_crop_page_real">تصویر کو تراشیں۔</string>
     <string name="crop_real_unavailable">اصلی فصل صرف تصویر اور ویڈیو کی تہوں پر کام کرتی ہے۔</string>
+    <string name="settings_editor_layout">ایڈیٹر لے آؤٹ</string>
+    <string name="settings_editor_layout_am">AM (کلاسیکی)</string>
+    <string name="settings_editor_layout_capcut">کیپ کٹ اسٹائل</string>
+    <string name="feature_kenburns">کین برنز</string>
+    <string name="feature_kenburns_done">کین برنز موشن شامل کی گئی۔</string>
+    <string name="feature_echo">ایکو ٹریل</string>
+    <string name="feature_echo_done">ایکو ٹریل شامل کر دی گئی۔</string>
+    <string name="feature_palette">رنگین کہانی</string>
+    <string name="feature_palette_done">کلر اسٹوری پیلیٹ شامل کیا گیا۔</string>
+    <string name="feature_palette_failed">اس تصویر سے رنگ نہیں پڑھ سکے۔</string>
+    <string name="capcut_cutout">کٹ آؤٹ</string>
+    <string name="effects_guide">ہر ایک اثر کیا کرتا ہے۔</string>
+    <string name="effects_guide_hint">ہر اثر اور سادہ الفاظ میں پیش سیٹ</string>
+    <string name="effects_guide_search">تلاش کے اثرات</string>
+    <string name="effects_guide_empty">کوئی اثر اس تلاش سے مماثل نہیں ہے۔</string>
+    <string name="effects_guide_settings">ترتیبات: %1$s</string>
+    <string name="font_commercial_title">کمرشل فونٹ؟</string>
+    <string name="font_commercial_body">%1$s گوگل فونٹس، فونٹ سورس یا فونٹ شیئر میں نہیں ہے۔ اگر آپ کے پاس فونٹ فائل ہے تو اسے درآمد کریں، یا کھلی شکل کی کوشش کریں۔</string>
+    <string name="font_import_file">فونٹ فائل درآمد کریں۔</string>
+    <string name="font_find_online">اسے آن لائن تلاش کریں۔</string>
+    <string name="font_try_similar">اسی طرح کا کھلا فونٹ آزمائیں۔</string>
+    <string name="font_err_commercial">کھلی فونٹ لائبریریوں میں %1$s نہیں ملا۔ یہ ایک تجارتی فونٹ ہو سکتا ہے؛ اس کی فائل درآمد کریں یا اسی طرح کا فونٹ استعمال کریں۔</string>
+    <string name="fonts_missing_similar">اسی طرح کے اوپن فونٹس: %1$s</string>
 </resources>

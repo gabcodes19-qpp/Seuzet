@@ -3600,4 +3600,27 @@
     <string name="a11y_crop_page_effect">자르기 효과</string>
     <string name="a11y_crop_page_real">사진 자르기</string>
     <string name="crop_real_unavailable">실제 자르기는 이미지 및 비디오 레이어에서만 작동합니다.</string>
+    <string name="settings_editor_layout">편집기 레이아웃</string>
+    <string name="settings_editor_layout_am">오전(클래식)</string>
+    <string name="settings_editor_layout_capcut">캡컷 스타일</string>
+    <string name="feature_kenburns">켄 번스</string>
+    <string name="feature_kenburns_done">Ken Burns 모션이 추가되었습니다.</string>
+    <string name="feature_echo">에코 트레일</string>
+    <string name="feature_echo_done">에코 트레일이 추가되었습니다.</string>
+    <string name="feature_palette">컬러스토리</string>
+    <string name="feature_palette_done">컬러 스토리 팔레트가 추가되었습니다.</string>
+    <string name="feature_palette_failed">이 사진의 색상을 읽을 수 없습니다.</string>
+    <string name="capcut_cutout">컷아웃</string>
+    <string name="effects_guide">각 효과의 역할</string>
+    <string name="effects_guide_hint">모든 효과와 사전 설정을 일반 단어로 표현</string>
+    <string name="effects_guide_search">검색 효과</string>
+    <string name="effects_guide_empty">이 검색과 일치하는 효과가 없습니다.</string>
+    <string name="effects_guide_settings">설정: %1$s</string>
+    <string name="font_commercial_title">상업용 글꼴?</string>
+    <string name="font_commercial_body">%1$s은(는) Google Fonts, Fontsource 또는 Fontshare에 없습니다. 글꼴 파일이 있으면 가져오거나 유사한 글꼴을 열어보세요.</string>
+    <string name="font_import_file">글꼴 파일 가져오기</string>
+    <string name="font_find_online">온라인에서 찾아보세요</string>
+    <string name="font_try_similar">비슷한 오픈 글꼴을 사용해 보세요.</string>
+    <string name="font_err_commercial">%1$s은(는) 열린 글꼴 라이브러리에서 찾을 수 없습니다. 상업용 글꼴일 수도 있습니다. 파일을 가져오거나 비슷한 글꼴을 사용하세요.</string>
+    <string name="fonts_missing_similar">유사한 개방형 글꼴: %1$s</string>
 </resources>

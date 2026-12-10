@@ -10995,6 +10995,45 @@
           "label": "Intensity"
         }
       }
+    },
+    "flick": {
+      "name": "Flick",
+      "description": "Her döngüde bir kez katmanı kamera flaşı gibi beyaza dönüştürür. Yoğunluk flaşın ne kadar parlak olacağını, Uzunluk ne kadar süre beyaz kalacağını, Hız ise ne sıklıkta yanıp söneceğini ayarlar. Renk tonu flaşa bir renk verir.",
+      "params": {
+        "intensity": {
+          "label": "Yoğunluk"
+        },
+        "speed": {
+          "label": "Hız"
+        },
+        "length": {
+          "label": "Uzunluk"
+        },
+        "tint": {
+          "label": "Renk tonu"
+        }
+      }
+    },
+    "lightleak": {
+      "name": "Light Leak",
+      "description": "Bir film ışığı sızıntısı gibi sıcak, düzensiz ışığı katman boyunca süpürür. Açı yönü değiştirir, Hız ne kadar hızlı sürükleneceğini belirler, Yumuşaklık parıltıyı harmanlar ve Renk Tonu sızıntı rengini ayarlar.",
+      "params": {
+        "angle": {
+          "label": "Açı"
+        },
+        "intensity": {
+          "label": "Yoğunluk"
+        },
+        "speed": {
+          "label": "Hız"
+        },
+        "softness": {
+          "label": "Yumuşaklık"
+        },
+        "tint": {
+          "label": "Renk tonu"
+        }
+      }
     }
   }
 }

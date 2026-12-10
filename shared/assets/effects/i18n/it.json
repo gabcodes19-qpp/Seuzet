@@ -10995,6 +10995,45 @@
           "label": "Intensity"
         }
       }
+    },
+    "flick": {
+      "name": "Flick",
+      "description": "Rende il livello bianco come il flash di una fotocamera, una volta per ciclo. L'intensità imposta la luminosità del flash, la Lunghezza imposta per quanto tempo rimane bianco e la Velocità imposta la frequenza con cui lampeggia. La tinta conferisce un colore al flash.",
+      "params": {
+        "intensity": {
+          "label": "Intensità"
+        },
+        "speed": {
+          "label": "Velocità"
+        },
+        "length": {
+          "label": "Lunghezza"
+        },
+        "tint": {
+          "label": "Tinta"
+        }
+      }
+    },
+    "lightleak": {
+      "name": "Light Leak",
+      "description": "Diffonde luce calda e irregolare attraverso lo strato come una perdita di luce da una pellicola. L'angolo cambia la direzione, la velocità imposta la velocità di deriva, la morbidezza fonde il bagliore e la tinta imposta il colore della perdita.",
+      "params": {
+        "angle": {
+          "label": "Angolo"
+        },
+        "intensity": {
+          "label": "Intensità"
+        },
+        "speed": {
+          "label": "Velocità"
+        },
+        "softness": {
+          "label": "Morbidezza"
+        },
+        "tint": {
+          "label": "Tinta"
+        }
+      }
     }
   }
 }

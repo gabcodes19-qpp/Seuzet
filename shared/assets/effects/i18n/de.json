@@ -10995,6 +10995,45 @@
           "label": "Intensity"
         }
       }
+    },
+    "flick": {
+      "name": "Flick",
+      "description": "Macht die Ebene einmal pro Zyklus weiß wie ein Kamerablitz. Die Intensität legt fest, wie hell der Blitz ist, die Länge legt fest, wie lange er weiß bleibt, und die Geschwindigkeit legt fest, wie oft er blinkt. Die Tönung verleiht dem Blitz eine Farbe.",
+      "params": {
+        "intensity": {
+          "label": "Intensität"
+        },
+        "speed": {
+          "label": "Geschwindigkeit"
+        },
+        "length": {
+          "label": "Länge"
+        },
+        "tint": {
+          "label": "Tönung"
+        }
+      }
+    },
+    "lightleak": {
+      "name": "Light Leak",
+      "description": "Leitet warmes, ungleichmäßiges Licht wie ein Filmlichtleck über die Schicht. „Winkel“ ändert die Richtung, „Geschwindigkeit“ bestimmt, wie schnell es driftet, „Weichheit“ mischt den Glanz und „Tönung“ legt die Leckfarbe fest.",
+      "params": {
+        "angle": {
+          "label": "Winkel"
+        },
+        "intensity": {
+          "label": "Intensität"
+        },
+        "speed": {
+          "label": "Geschwindigkeit"
+        },
+        "softness": {
+          "label": "Weichheit"
+        },
+        "tint": {
+          "label": "Tönung"
+        }
+      }
     }
   }
 }

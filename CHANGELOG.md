@@ -1,5 +1,37 @@
 # Changelog
 
+## [5.33.0] - 2026-12-10
+
+### Editor
+
+- Add a CapCut-style phone editor selected from Settings > Editor layout. The classic AM editor remains the default and both layouts share the project, timeline and undo history.
+- Put Add, Split, Text, Audio, Effects, Cutout, Ken Burns, Echo Trail, Color Story and More on a single scrolling action rail with a selection bar and a timeline that leaves room for the preview.
+- Keep the full layer tools behind More, including every existing advanced control.
+
+### Background removal
+
+- Run background removal on the selected photo from the new Cutout action or the layer tools, using the existing AI model, progress dialog and undo.
+
+### Fonts
+
+- Follow font CDN redirects by hand and require every hop to stay on the allowed hosts.
+- Fall back between Google Fonts, Fontsource and Fontshare when a family is missing from one provider.
+- Show a dedicated commercial-font card with import, online search and open-lookalike actions for faces such as Dear Jane.
+- List similar open fonts in the missing-fonts dialog and in download failures.
+
+### Effects
+
+- Add Flick, a camera-flash effect with Intensity, Length, Speed and Tint.
+- Add Light Leak, a warm drifting film-leak effect with Angle, Intensity, Speed, Softness and Tint.
+- Add an effects guide that lists every effect with a plain-language description, category and settings, with search.
+- Add English help pages, thumbnails, effect-pack metadata and translations for both new effects in all bundled languages.
+
+### Tools
+
+- Add one-tap Ken Burns motion with eased scale and position keyframes.
+- Add Echo Trail with fading copies that follow the original animation.
+- Add Color Story, which extracts four colours from a photo and adds them as editable colour cards.
+
 ## [5.32.0] - 2026-12-10
 
 ### Fonts

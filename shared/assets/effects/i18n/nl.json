@@ -10995,6 +10995,45 @@
           "label": "Intensity"
         }
       }
+    },
+    "flick": {
+      "name": "Flick",
+      "description": "Maakt de laag eenmaal per cyclus wit als een cameraflits. Intensiteit bepaalt hoe helder de flitser is, Lengte bepaalt hoe lang deze wit blijft en Snelheid bepaalt hoe vaak deze flitst. Tint geeft de flitser een kleur.",
+      "params": {
+        "intensity": {
+          "label": "Intensiteit"
+        },
+        "speed": {
+          "label": "Snelheid"
+        },
+        "length": {
+          "label": "Lengte"
+        },
+        "tint": {
+          "label": "Tint"
+        }
+      }
+    },
+    "lightleak": {
+      "name": "Light Leak",
+      "description": "Strijkt warm, ongelijkmatig licht over de laag, net als een filmlichtlek. Hoek verandert de richting, Snelheid bepaalt hoe snel het afdrijft, Zachtheid mengt de gloed en Tint bepaalt de kleur van het lek.",
+      "params": {
+        "angle": {
+          "label": "Hoek"
+        },
+        "intensity": {
+          "label": "Intensiteit"
+        },
+        "speed": {
+          "label": "Snelheid"
+        },
+        "softness": {
+          "label": "Zachtheid"
+        },
+        "tint": {
+          "label": "Tint"
+        }
+      }
     }
   }
 }
