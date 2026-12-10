@@ -93,7 +93,8 @@ class FontProvidersTest {
         val font = FontName(FontName.FONTSHARE, "Satoshi", 700, italic = true)
         assertEquals("fontshare?name=Satoshi&weight=700&italic=1", font.xml)
         assertEquals(font, FontName.parse(font.xml))
-        assertEquals(font, FontName.parse(FontName(FontName.FONTSOURCE, "Dancing Script", 500).xml))
+        val source = FontName(FontName.FONTSOURCE, "Dancing Script", 500)
+        assertEquals(source, FontName.parse(source.xml))
         assertTrue(FontProvider.of(FontName.FONTSOURCE) == FontProvider.Fontsource)
         assertTrue(FontProvider.of("imported") == null)
     }

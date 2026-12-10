@@ -808,9 +808,9 @@ private fun FontDetailSheet(
 
         Box(Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(166.dp).clip(RoundedCornerShape(14.dp)).background(Brush.verticalGradient(listOf(Am.Deepest, Am.PanelInset)))) {
             Canvas(Modifier.fillMaxSize()) {
-                val step = size.height / 4f
-                for (line in 1..3) drawLine(Am.Line.copy(alpha = .55f), androidx.compose.ui.geometry.Offset(0f, step * line), androidx.compose.ui.geometry.Offset(size.width, step * line), 1f)
-                drawCircle(Am.Accent.copy(alpha = .055f), radius = size.minDimension * .72f, center = androidx.compose.ui.geometry.Offset(size.width * .82f, size.height * .18f))
+                val step = this.size.height / 4f
+                for (line in 1..3) drawLine(Am.Line.copy(alpha = .55f), androidx.compose.ui.geometry.Offset(0f, step * line), androidx.compose.ui.geometry.Offset(this.size.width, step * line), 1f)
+                drawCircle(Am.Accent.copy(alpha = .055f), radius = this.size.minDimension * .72f, center = androidx.compose.ui.geometry.Offset(this.size.width * .82f, this.size.height * .18f))
             }
             if (!ready) {
                 Row(Modifier.align(Alignment.TopEnd).padding(10.dp).clip(RoundedCornerShape(9.dp)).background(Am.Field.copy(alpha = .85f)).padding(horizontal = 7.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
