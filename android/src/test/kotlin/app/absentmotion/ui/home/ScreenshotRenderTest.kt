@@ -58,7 +58,7 @@ class ScreenshotRenderTest {
 
     @Before
     fun setUp() {
-        Am.palette = Palette.Schnitt
+        Am.palette = Palette.Seuzet
     }
 
     private fun appContext(): Context = ApplicationProvider.getApplicationContext()

@@ -20,7 +20,7 @@ class ThemeTest {
     }
 
     private fun assertOnlyChanged(palette: Palette, vararg changed: String) {
-        val base = Palette.Schnitt.toMap()
+        val base = Palette.Seuzet.toMap()
         for ((key, colour) in palette.toMap()) {
             if (key in changed) assertNotEquals("$key should differ", base[key], colour) else assertEquals("$key should be the default", base[key], colour)
         }
@@ -91,7 +91,7 @@ class ThemeTest {
     }
 
     @Test fun namesAreTheFieldsAndAreUnique() {
-        assertEquals(Palette.Names, Palette.Schnitt.toMap().keys.toList())
+        assertEquals(Palette.Names, Palette.Seuzet.toMap().keys.toList())
         assertEquals(Palette.Names.size, Palette.Names.toSet().size)
         assertTrue("name" !in Palette.Names)
     }
@@ -106,9 +106,9 @@ class ThemeTest {
     @Test fun builtInPalettesAreListedAndDiffer() {
         assertEquals(listOf("Seuzet", "Dark", "Daylight", "LightGreen", "Christmas"), Palette.BuiltIn.map { it.first })
         assertTrue(Palette.Dark.HomeBg.luminance() < 0.5f)
-        assertNotEquals(Palette.Schnitt, Palette.Daylight)
+        assertNotEquals(Palette.Seuzet, Palette.Daylight)
         assertTrue(Palette.Daylight.TopBar.luminance() > 0.5f)
-        assertTrue(Palette.Schnitt.TopBar.luminance() < 0.5f)
+        assertTrue(Palette.Seuzet.TopBar.luminance() < 0.5f)
     }
 
     private fun contrast(a: Color, b: Color): Float {
