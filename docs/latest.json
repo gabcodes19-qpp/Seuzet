@@ -1,13 +1,13 @@
 {
-  "tag": "v5.32.0",
-  "name": "Seuzet 5.32.0",
-  "published": "2026-12-10T03:40:55Z",
-  "notes": "### Fonts\n\n- Browse three open font libraries inside the editor: Google Fonts, Fontsource and Fontshare, with provider, category, language and search filters that stay responsive while scrolling.\n- Save any downloaded font permanently. The new Saved tab keeps its family, category, languages, weights and italics even after a restart, without needing the online catalogue.\n- Edit the preview text directly in the font card and see the real downloaded face, not a fallback.\n- Staged download progress now names every step (lookup, styles, download, install) with live bytes and a progress bar.\n- Type Lab: an animated specimen view lets you switch between widths, weights and italics, change size and preview the face in motion before applying it.\n- Font cards and saved lists reuse parsed families, weight counts and download checks by revision, cutting the work done on every frame and removing most of the jank in the browser.\n\n### Text effects\n\n- 57 new presets across text progress, transform, randomizer, shake, spacing, blips, font weight, timecode and text path effects.\n- Every new preset ships with an authored 192x192 thumbnail and preset names in all 25 bundled languages.\n\n### Build\n\n- New GitHub Actions build check: compiles every unit-test source, runs the font and effect tests, builds a debug APK and publishes it as a workflow artifact.\n",
+  "tag": "v5.33.0",
+  "name": "v5.33.0",
+  "published": "2026-12-10T10:19:41Z",
+  "notes": "**Full Changelog**: https://github.com/gabcodes19-qpp/Seuzet/compare/v5.32.0...v5.33.0",
   "assets": [
     {
       "name": "app-arm64-v8a.apk",
-      "size": 153150748,
-      "url": "https://github.com/gabcodes19-qpp/Seuzet/releases/download/v5.32.0/app-arm64-v8a.apk"
+      "size": 153281940,
+      "url": "https://github.com/gabcodes19-qpp/Seuzet/releases/download/v5.33.0/app-arm64-v8a.apk"
     }
   ]
 }
