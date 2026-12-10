@@ -430,8 +430,8 @@ internal fun FontBrowser(library: FontLibrary, onSelect: (String) -> Unit, onClo
                 if (anyLoading) item(key = "loading", span = { GridItemSpan(maxLineSpan) }) {
                     LoadingRow()
                 }
-                if (nothing) item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
-                    EmptyState(if (source == FontSource.Saved) stringResource(R.string.font_saved_empty) else stringResource(R.string.font_no_matches), source == FontSource.Saved)
+                if (nothing && source != FontSource.Saved) item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
+                    EmptyState(stringResource(R.string.font_no_matches), saved = false)
                 }
                 if (source == FontSource.Saved && localResults.isEmpty() && !anyLoading) item(key = "saved-empty", span = { GridItemSpan(maxLineSpan) }) {
                     SavedShortcut(open = { source = FontSource.Google })
@@ -890,10 +890,12 @@ private fun FontDetailSheet(
 @Composable
 private fun LiveSpecimen(library: FontLibrary, name: String, text: String, size: Float, animate: Boolean, modifier: Modifier = Modifier) {
     val family = rememberFontFamily(library, name, download = false)
-    val transition = rememberInfiniteTransition(label = "specimen")
-    val sweep by transition.animateFloat(
-        0f, 1f, infiniteRepeatable(tween(2600, easing = LinearEasing), RepeatMode.Restart), label = "sweep",
-    )
+    val sweep = if (animate) {
+        val transition = rememberInfiniteTransition(label = "specimen")
+        transition.animateFloat(
+            0f, 1f, infiniteRepeatable(tween(2600, easing = LinearEasing), RepeatMode.Restart), label = "sweep",
+        ).value
+    } else 0f
     val brush = if (animate) {
         Brush.linearGradient(
             listOf(Am.OnDark, Am.AccentLit, Am.Gold, Am.Cool, Am.OnDark),
