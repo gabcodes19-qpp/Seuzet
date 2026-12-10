@@ -77,6 +77,7 @@ internal fun CapCutEditorBody(state: EditorState, onExit: () -> Unit, addLibrary
     BackHandler(!state.addOpen && state.panel != EditorPanel.Tools) { state.panel = EditorPanel.Tools }
 
     BoxWithConstraints(Modifier.fillMaxSize().background(Am.TopBar).systemBarsPadding().displayCutoutPadding().imePadding()) {
+        val availableHeight = maxHeight
         Column(Modifier.fillMaxSize()) {
             CapCutTopBar(state, onExit)
             Box(Modifier.fillMaxWidth().weight(1f)) {
@@ -93,10 +94,10 @@ internal fun CapCutEditorBody(state: EditorState, onExit: () -> Unit, addLibrary
             // The rail, selection bar and two 46 dp bars already use vertical
             // space, so give the timeline only what is left above a usable preview.
             val chrome = 46.dp + 46.dp + 16.dp + 42.dp + 76.dp
-            val lower = minOf(wanted, (maxHeight - chrome - 120.dp).coerceAtLeast(140.dp))
+            val lower = minOf(wanted, (availableHeight - chrome - 120.dp).coerceAtLeast(140.dp))
             val scroll = rememberScrollState()
             LaunchedEffect(scroll) { snapshotFlow { scroll.maxValue }.collect { scroll.scrollTo(it) } }
-            TimelineResizeHandle(state, lower, (maxHeight * 0.62f).coerceAtLeast(320.dp))
+            TimelineResizeHandle(state, lower, (availableHeight * 0.62f).coerceAtLeast(320.dp))
             Box(
                 Modifier.fillMaxWidth().height(lower).background(Am.TimelineBg)
                     .verticalScroll(scroll, enabled = lower < wanted && !(state.settings.timelineDeckSwitch && state.timelineDeck != 0)),
