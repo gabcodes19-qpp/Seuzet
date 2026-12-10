@@ -1,5 +1,25 @@
 # Changelog
 
+## [5.32.0] - 2026-12-10
+
+### Fonts
+
+- Browse three open font libraries inside the editor: Google Fonts, Fontsource and Fontshare, with provider, category, language and search filters that stay responsive while scrolling.
+- Save any downloaded font permanently. The new Saved tab keeps its family, category, languages, weights and italics even after a restart, without needing the online catalogue.
+- Edit the preview text directly in the font card and see the real downloaded face, not a fallback.
+- Staged download progress now names every step (lookup, styles, download, install) with live bytes and a progress bar.
+- Type Lab: an animated specimen view lets you switch between widths, weights and italics, change size and preview the face in motion before applying it.
+- Font cards and saved lists reuse parsed families, weight counts and download checks by revision, cutting the work done on every frame and removing most of the jank in the browser.
+
+### Text effects
+
+- 57 new presets across text progress, transform, randomizer, shake, spacing, blips, font weight, timecode and text path effects.
+- Every new preset ships with an authored 192x192 thumbnail and preset names in all 25 bundled languages.
+
+### Build
+
+- New GitHub Actions build check: compiles every unit-test source, runs the font and effect tests, builds a debug APK and publishes it as a workflow artifact.
+
 ## [5.26.2] - 2026-12-06
 
 ### Community
