@@ -942,17 +942,17 @@ internal fun FontProgressSteps(progress: FontProgress?, modifier: Modifier = Mod
                 }
                 Text(stringResource(label), Modifier.padding(start = 8.dp).weight(1f), color = when { active -> Am.OnDark; done -> Am.Caption else -> Am.Faint }, fontSize = 11.sp, maxLines = 1)
                 if (stage == FontStage.Download && active) {
-                    val fraction = progress?.fraction
+                    val fraction = progress.fraction
                     Text(
-                        if ((progress?.totalBytes ?: 0L) > 0)
-                            "${(fraction ?: 0f).times(100).toInt()}% · ${formatBytes(progress?.doneBytes ?: 0L)} / ${formatBytes(progress?.totalBytes ?: 0L)}"
+                        if (progress.totalBytes > 0L)
+                            "${(fraction ?: 0f).times(100).toInt()}% · ${formatBytes(progress.doneBytes)} / ${formatBytes(progress.totalBytes)}"
                         else stringResource(R.string.font_loading_fonts),
                         color = Am.Cool, fontSize = 10.sp, maxLines = 1,
                     )
                 }
             }
             if (stage == FontStage.Download && active) {
-                val fraction = progress?.fraction
+                val fraction = progress.fraction
                 Box(Modifier.fillMaxWidth().padding(start = 22.dp, bottom = 3.dp).height(3.dp).clip(RoundedCornerShape(2.dp)).background(Am.Well)) {
                     Box(Modifier.fillMaxWidth(fraction ?: 0f).height(3.dp).background(Brush.horizontalGradient(listOf(Am.Cool, Am.Accent))))
                 }
